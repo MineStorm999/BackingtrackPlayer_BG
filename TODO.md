@@ -18,10 +18,13 @@
         - [] remove shows
         - [] remove songs
     - [] handle insert
+```
+    // only one show at time
         - [] add shows
         - [] async sync to internal storage
             - [] auto sync
             - [] parallel playpack
     - [] lock free & thread safe song list
         - [] for now just thread safe
+```
     
