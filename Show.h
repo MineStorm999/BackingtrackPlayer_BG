@@ -18,7 +18,14 @@ public:
 
   void _MakeInvalid() { m_ready = false; };
 
-  std::atomic<bool> used{false};
+  std::atomic<int> used{false};
+
+  class ShowGuard {
+    ShowGuard(Show *show) { m_show = show; };
+
+  private:
+    Show *m_show;
+  };
 
 private:
   std::string m_dir{};
