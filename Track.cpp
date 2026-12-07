@@ -1,6 +1,8 @@
 #include "Track.h"
 
 #include "defines.h"
+#include <cstdio>
+#include <cstring>
 
 Track::Track(const std::string &dir, nlohmann::json &data) {
   if (data.is_null()) {
@@ -127,8 +129,7 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
   m_tempBuffer.resize(
       std::max((ma_uint64)m_tempBuffer.size(),
                count * GetChannelCount())); // resize read buffer to frame count
-
-  ma_result result; // init vars
+  ma_result result;                         // init vars
 
   // auto &t = dstMat;s
   ma_uint64 read = 0;
@@ -136,10 +137,16 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
                                         &read) == MA_SUCCESS;
 
   Eigen::Map<Eigen::MatrixXf> inMat(m_tempBuffer.data(), GetChannelCount(),
-                                    read); // create matrix
+                                    count); // create matrix
+  if (read != count) {
+    // printf("Not Equal!!!");
 
+    memset(m_tempBuffer.data() + (read * GetChannelCount()), 0,
+           ((count - read) * GetChannelCount()) * sizeof(float));
+  }
   inMat *= m_volume;
   for (int in = 0; in < m_routingMatrix.size(); in++) {
+
     for (ma_uint32 out : m_routingMatrix[in]) {
       outMat.row(out) += inMat.row(in);
     }
