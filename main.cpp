@@ -1,14 +1,16 @@
 #include "Eigen/Core"
 #include "Track.h"
 #include "json.hpp"
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <thread>
 #include <unistd.h>
 #define MINIAUDIO_IMPLEMENTATION
-#include "Manager.h"
+#include "Show.h"
 #include "defines.h"
 #include "miniaudio.h"
 #include <Eigen/Dense>
@@ -49,17 +51,19 @@ void sleep_ms(int milliseconds) { // cross-platform sleep function
 #endif
 }
 
+struct Data {
+  std::atomic<std::shared_ptr<Show>> show;
+};
+
 void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
                    ma_uint32 frameCount) {
   if (!pDevice->pUserData) {
     return;
   }
 
-  Manager *manager = (Manager *)pDevice->pUserData;
-  if (!manager) {
-    return;
-  }
-  Show *show = manager->GetCurrentShow();
+  std::shared_ptr<Show> show =
+      ((Data *)pDevice->pUserData)
+          ->show.load(); // load atomic shared ptr now it cant get deleted
 
   if (!show) {
     return;
@@ -236,12 +240,17 @@ int main() {
   ma_device_config deviceConfig;
   ma_device device;
 
-  Show show("/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
-            "test.show.json");
-  if (!show.Valid()) {
+  std::shared_ptr<Show> show = std::make_shared<Show>(
+      "/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
+      "test.show.json");
+  if (!show->Valid()) {
     return -1;
   }
-  printf("Loaded Show %s\n", show.GetName().c_str());
+
+  printf("Loaded Show %s\n", show->GetName().c_str());
+
+  std::atomic<std::shared_ptr<Data>> data = std::make_shared<Data>();
+  data.load()->show.store(show);
 
   deviceConfig = ma_device_config_init(ma_device_type_playback);
   deviceConfig.playback.format = ma_format_f32;
