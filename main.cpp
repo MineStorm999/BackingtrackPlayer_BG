@@ -1,11 +1,9 @@
 #include "Eigen/Core"
 #include "Track.h"
-#include "json.hpp"
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
 #include <memory>
 #include <thread>
 #include <unistd.h>
@@ -186,16 +184,35 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
 
   UDisksBlock *block = udisks_object_peek_block(udisks_obj);
   UDisksFilesystem *fs = udisks_object_peek_filesystem(udisks_obj);
-  auto mountp = udisks_filesystem_get_mount_points(fs);
   // Nur reagieren, wenn es ein Blockgerät mit Dateisystem und ein Wechselmedium
   // ist
   if (block && fs && is_removable_device(client, block)) {
     const gchar *device = udisks_block_get_device(block);
     const gchar *label = udisks_block_get_id_label(block);
-    Library lib(std::string(mountp));
+
+    // Auto-Mount, falls noch nicht eingehängt
+    gchar *mount_path = nullptr;
+    const gchar *const *existing = udisks_filesystem_get_mount_points(fs);
+    if (existing && existing[0]) {
+      mount_path = g_strdup(existing[0]);
+    } else {
+      GError *error = nullptr;
+      if (udisks_filesystem_call_mount_sync(fs, nullptr, &mount_path,
+                                            nullptr, &error) && mount_path) {
+        std::cout << "[MOUNTED] " << mount_path << "\n";
+      } else {
+        std::cerr << "Mount-Fehler: "
+                  << (error ? error->message : "unbekannt") << "\n";
+        if (error) g_error_free(error);
+        return;
+      }
+    }
+
+    Library lib{std::string(mount_path)};
     std::cout << "[ANGESCHLOSSEN] Gerät: " << device
               << " | Label: " << (label && *label ? label : "Unbenannt")
-              << "\n";
+              << " | Mount: " << mount_path << "\n";
+    g_free(mount_path);
   }
 }
 
