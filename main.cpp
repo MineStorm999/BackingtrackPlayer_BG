@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <ostream>
 #include <thread>
 #include <unistd.h>
 #define MINIAUDIO_IMPLEMENTATION
@@ -50,7 +51,7 @@ void sleep_ms(int milliseconds) { // cross-platform sleep function
 }
 
 struct Data {
-  std::atomic<std::shared_ptr<Show>> show;
+  std::atomic<std::shared_ptr<Library>> lib{nullptr};
 };
 
 void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
@@ -58,10 +59,12 @@ void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
   if (!pDevice->pUserData) {
     return;
   }
-
+  std::shared_ptr<Library> lib = ((Data *)pDevice->pUserData)->lib.load();
+  if (!lib) {
+    return;
+  }
   std::shared_ptr<Show> show =
-      ((Data *)pDevice->pUserData)
-          ->show.load(); // load atomic shared ptr now it cant get deleted
+      lib->GetShow(); // load atomic shared ptr now it cant get deleted
 
   if (!show) {
     return;
@@ -177,9 +180,15 @@ void TestUDEV() {
   g_object_unref(client);
 }
 
+struct UData {
+  Data *data;
+  UDisksClient *client;
+};
+
 static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
                             gpointer user_data) {
-  UDisksClient *client = UDISKS_CLIENT(user_data);
+  UData *data = (UData *)user_data;
+  UDisksClient *client = UDISKS_CLIENT(data->client);
   UDisksObject *udisks_obj = UDISKS_OBJECT(object);
 
   UDisksBlock *block = udisks_object_peek_block(udisks_obj);
@@ -198,23 +207,36 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
     } else {
       GError *error = nullptr;
       GVariant *options = g_variant_new("a{sv}", nullptr);
-      if (udisks_filesystem_call_mount_sync(fs, options, &mount_path,
-                                            nullptr, &error) && mount_path) {
+      if (udisks_filesystem_call_mount_sync(fs, options, &mount_path, nullptr,
+                                            &error) &&
+          mount_path) {
         std::cout << "[MOUNTED] " << mount_path << "\n";
       } else {
-        std::cerr << "Mount-Fehler: "
-                  << (error ? error->message : "unbekannt") << "\n";
-        if (error) g_error_free(error);
+        std::cerr << "Mount-Fehler: " << (error ? error->message : "unbekannt")
+                  << "\n";
+        if (error)
+          g_error_free(error);
         g_variant_unref(options);
         return;
       }
       g_variant_unref(options);
     }
+    auto path = std::string(mount_path);
+    if (!path.ends_with("/")) {
+      path.append("/");
+    }
 
-    Library lib{std::string(mount_path)};
     std::cout << "[ANGESCHLOSSEN] Gerät: " << device
               << " | Label: " << (label && *label ? label : "Unbenannt")
-              << " | Mount: " << mount_path << "\n";
+              << " | Mount: " << path << "\n";
+
+    std::cout << "Try creating lib" << std::endl;
+    if (!data->data->lib.load()) {
+      auto new_lib = std::make_shared<Library>(path);
+      std::shared_ptr<Library> expected = nullptr;
+      data->data->lib.compare_exchange_strong(expected, new_lib);
+    }
+
     g_free(mount_path);
   }
 }
@@ -230,7 +252,64 @@ static void on_object_removed(GDBusObjectManager *manager, GDBusObject *object,
   }
 }
 
+void TestAudio(Data *data) {
+
+  ma_result result;
+  ma_decoder decoder;
+  ma_device_config deviceConfig;
+  ma_device device;
+
+  std::shared_ptr<Show> show = std::make_shared<Show>(
+      "/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
+      "test.show.json");
+  if (!show->Valid()) {
+    return;
+  }
+
+  // show->Next();
+
+  printf("Loaded Show %s\n", show->GetName().c_str());
+
+  // std::atomic<std::shared_ptr<Data>> data = std::make_shared<Data>();
+  // data.load()->show.store(show);
+
+  deviceConfig = ma_device_config_init(ma_device_type_playback);
+  deviceConfig.playback.format = ma_format_f32;
+  deviceConfig.playback.channels = OUT_CHANNEL_COUNT;
+  deviceConfig.sampleRate = SAMPLE_RATE;
+  deviceConfig.dataCallback = data_callback;
+  deviceConfig.pUserData = &data;
+
+  if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
+    printf("Failed to open playback device.\n");
+    ma_decoder_uninit(&decoder);
+    return;
+  }
+
+  if (ma_device_start(&device) != MA_SUCCESS) {
+    printf("Failed to start playback device.\n");
+    ma_device_uninit(&device);
+    return;
+  }
+  int state = 0;
+  while (true) {
+
+    printf("Press Enter to quit...\n");
+    getchar();
+    if (state == 0) {
+      show->Pause();
+      state++;
+    } else if (state == 1) {
+      show->Play();
+      state = 0;
+    }
+  }
+  ma_device_uninit(&device);
+}
+
 void TestDisksLoop() {
+
+  Data *data = new Data();
   GError *error = nullptr;
   UDisksClient *client = udisks_client_new_sync(nullptr, &error);
   if (!client) {
@@ -252,6 +331,8 @@ void TestDisksLoop() {
   std::thread dbus_thread([loop]() { g_main_loop_run(loop); });
 
   std::cout << "Überwache USB-Geräte... Drücken Sie Enter zum Beenden.\n";
+
+  TestAudio(data);
   std::cin.get();
 
   // Sauberes Beenden der Loop und Aufräumen
@@ -260,62 +341,12 @@ void TestDisksLoop() {
 
   g_main_loop_unref(loop);
   g_object_unref(client);
+  free(data);
 }
 
 int main() {
   // TestUDEV();
   TestDisksLoop();
-  ma_result result;
-  ma_decoder decoder;
-  ma_device_config deviceConfig;
-  ma_device device;
-
-  std::shared_ptr<Show> show = std::make_shared<Show>(
-      "/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
-      "test.show.json");
-  if (!show->Valid()) {
-    return -1;
-  }
-
-  // show->Next();
-
-  printf("Loaded Show %s\n", show->GetName().c_str());
-
-  std::atomic<std::shared_ptr<Data>> data = std::make_shared<Data>();
-  data.load()->show.store(show);
-
-  deviceConfig = ma_device_config_init(ma_device_type_playback);
-  deviceConfig.playback.format = ma_format_f32;
-  deviceConfig.playback.channels = OUT_CHANNEL_COUNT;
-  deviceConfig.sampleRate = SAMPLE_RATE;
-  deviceConfig.dataCallback = data_callback;
-  deviceConfig.pUserData = &show;
-
-  if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
-    printf("Failed to open playback device.\n");
-    ma_decoder_uninit(&decoder);
-    return -3;
-  }
-
-  if (ma_device_start(&device) != MA_SUCCESS) {
-    printf("Failed to start playback device.\n");
-    ma_device_uninit(&device);
-    return -4;
-  }
-  int state = 0;
-  while (true) {
-
-    printf("Press Enter to quit...\n");
-    getchar();
-    if (state == 0) {
-      show->Pause();
-      state++;
-    } else if (state == 1) {
-      show->Play();
-      state = 0;
-    }
-  }
-  ma_device_uninit(&device);
 
   return 0;
 }
