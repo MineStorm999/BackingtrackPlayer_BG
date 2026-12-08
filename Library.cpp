@@ -4,9 +4,24 @@
 #include <memory>
 
 Library::Library(const std::string &path) {
+  // non recursive traversal
   try {
     for (const auto &entry : std::filesystem::directory_iterator(path)) {
-      std::cout << entry.path().filename().string() << '\n';
+      if (entry.is_directory()) {
+        continue;
+      }
+      auto name = entry.path().filename().string();
+
+      if (name.ends_with(".show.json")) {
+        std::cout << name << '\n';
+        // non recursive!!!
+        std::shared_ptr<Show> show = std::make_shared<Show>(path, name);
+        if (show->Valid()) {
+          m_show = show;
+          std::cout << "Found Show" << show->GetName() << "\n";
+          break;
+        }
+      }
     }
   } catch (const std::filesystem::filesystem_error &e) {
     printf("Filesystem error: %s\n", e.what());

@@ -6,6 +6,7 @@
 
 Show::Show(const std::string &dir, const std::string &path) {
   m_dir = dir;
+  std::string p = m_dir + path;
   std::ifstream f(m_dir + path); // validate file
   if (!f.is_open()) {
     return;

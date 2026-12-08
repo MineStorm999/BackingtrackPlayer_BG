@@ -233,8 +233,10 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
     std::cout << "Try creating lib" << std::endl;
     if (!data->data->lib.load()) {
       auto new_lib = std::make_shared<Library>(path);
-      std::shared_ptr<Library> expected = nullptr;
-      data->data->lib.compare_exchange_strong(expected, new_lib);
+      if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
+        std::shared_ptr<Library> expected = nullptr;
+        data->data->lib.compare_exchange_strong(expected, new_lib);
+      }
     }
 
     g_free(mount_path);
@@ -258,17 +260,17 @@ void TestAudio(Data *data) {
   ma_decoder decoder;
   ma_device_config deviceConfig;
   ma_device device;
-
-  std::shared_ptr<Show> show = std::make_shared<Show>(
-      "/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
-      "test.show.json");
-  if (!show->Valid()) {
+  /*
+    std::shared_ptr<Show> show = std::make_shared<Show>(
+        "/home/spacedviking/Dokumente/BrassGazz/BackingtrackPlayer_BG/",
+        "test.show.json");*/
+  /*if (!show->Valid()) {
     return;
-  }
+  }*/
 
   // show->Next();
 
-  printf("Loaded Show %s\n", show->GetName().c_str());
+  // printf("Loaded Show %s\n", show->GetName().c_str());
 
   // std::atomic<std::shared_ptr<Data>> data = std::make_shared<Data>();
   // data.load()->show.store(show);
@@ -296,13 +298,13 @@ void TestAudio(Data *data) {
 
     printf("Press Enter to quit...\n");
     getchar();
-    if (state == 0) {
+    /*if (state == 0) {
       show->Pause();
       state++;
     } else if (state == 1) {
       show->Play();
       state = 0;
-    }
+    }*/
   }
   ma_device_uninit(&device);
 }
@@ -318,13 +320,15 @@ void TestDisksLoop() {
     return;
   }
 
+  UData *udata = new UData();
+  udata->client = client;
+  udata->data = data;
   GDBusObjectManager *manager = udisks_client_get_object_manager(client);
 
   // Signale mit unseren Callback-Funktionen verknüpfen
-  g_signal_connect(manager, "object-added", G_CALLBACK(on_object_added),
-                   client);
+  g_signal_connect(manager, "object-added", G_CALLBACK(on_object_added), udata);
   g_signal_connect(manager, "object-removed", G_CALLBACK(on_object_removed),
-                   client);
+                   udata);
 
   // GMainLoop erstellen und in einem Hintergrund-Thread starten
   GMainLoop *loop = g_main_loop_new(nullptr, FALSE);
