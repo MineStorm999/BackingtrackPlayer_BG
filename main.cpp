@@ -197,15 +197,18 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       mount_path = g_strdup(existing[0]);
     } else {
       GError *error = nullptr;
-      if (udisks_filesystem_call_mount_sync(fs, nullptr, &mount_path,
+      GVariant *options = g_variant_new("a{sv}", nullptr);
+      if (udisks_filesystem_call_mount_sync(fs, options, &mount_path,
                                             nullptr, &error) && mount_path) {
         std::cout << "[MOUNTED] " << mount_path << "\n";
       } else {
         std::cerr << "Mount-Fehler: "
                   << (error ? error->message : "unbekannt") << "\n";
         if (error) g_error_free(error);
+        g_variant_unref(options);
         return;
       }
+      g_variant_unref(options);
     }
 
     Library lib{std::string(mount_path)};
