@@ -22,7 +22,7 @@ Song::Song(const std::string &dir, const std::string &path) {
   }
 
   m_ready = true;
-  m_playing = true;
+  // m_playing = true;
 }
 bool Song::_FromJSON(nlohmann::json &config) {
   if (config.is_null()) { // config missing

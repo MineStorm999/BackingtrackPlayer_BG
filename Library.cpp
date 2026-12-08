@@ -1,19 +1,16 @@
 #include "Library.h"
+#include <filesystem>
+#include <iostream>
 #include <memory>
 
 Library::Library(const std::string &path) {
-  // todo scan dir for shows
-  m_valid = true;
+  try {
+    for (const auto &entry : std::filesystem::directory_iterator(path)) {
+      std::cout << entry.path().filename().string() << '\n';
+    }
+  } catch (const std::filesystem::filesystem_error &e) {
+    printf("Filesystem error: %s\n", e.what());
+  }
 }
 
-std::shared_ptr<Show> Library::GetShow(ma_uint32 id) {
-  if (id > m_shows.size()) {
-    return nullptr;
-  }
-  if (!Valid()) {
-    return nullptr;
-  }
-  return m_shows[id];
-}
-bool Library::Valid() { return m_valid; }
-void Library::_Invalidate() { m_valid = false; };
+std::shared_ptr<Show> Library::GetShow() { return m_show.load(); }

@@ -10,7 +10,7 @@
 #include <thread>
 #include <unistd.h>
 #define MINIAUDIO_IMPLEMENTATION
-#include "Show.h"
+#include "Library.h"
 #include "defines.h"
 #include "miniaudio.h"
 #include <Eigen/Dense>
@@ -73,10 +73,20 @@ void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
   }
   std::shared_ptr<Song> song = show->GetSong();
   if (!song) {
+    printf("Gone\n");
+    show->Prev();
     return;
   }
   if (!song->Valid()) {
+    printf("Invalid\n");
     show->Prev();
+    return;
+  }
+  if (!song->Playing()) {
+    if (song->Finished()) {
+      printf("Finished\n");
+      show->Next();
+    }
     return;
   }
 
@@ -176,13 +186,13 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
 
   UDisksBlock *block = udisks_object_peek_block(udisks_obj);
   UDisksFilesystem *fs = udisks_object_peek_filesystem(udisks_obj);
-
+  auto mountp = udisks_filesystem_get_mount_points(fs);
   // Nur reagieren, wenn es ein Blockgerät mit Dateisystem und ein Wechselmedium
   // ist
   if (block && fs && is_removable_device(client, block)) {
     const gchar *device = udisks_block_get_device(block);
     const gchar *label = udisks_block_get_id_label(block);
-
+    Library lib(std::string(mountp));
     std::cout << "[ANGESCHLOSSEN] Gerät: " << device
               << " | Label: " << (label && *label ? label : "Unbenannt")
               << "\n";
@@ -234,7 +244,7 @@ void TestDisksLoop() {
 
 int main() {
   // TestUDEV();
-  // TestDisksLoop();
+  TestDisksLoop();
   ma_result result;
   ma_decoder decoder;
   ma_device_config deviceConfig;
@@ -246,6 +256,8 @@ int main() {
   if (!show->Valid()) {
     return -1;
   }
+
+  // show->Next();
 
   printf("Loaded Show %s\n", show->GetName().c_str());
 
@@ -273,15 +285,15 @@ int main() {
   int state = 0;
   while (true) {
 
-    printf("Press Enter to quit...");
+    printf("Press Enter to quit...\n");
     getchar();
-    /*if (state == 0) {
-      song.Pause(true);
+    if (state == 0) {
+      show->Pause();
       state++;
     } else if (state == 1) {
-      song.Play();
+      show->Play();
       state = 0;
-    }*/
+    }
   }
   ma_device_uninit(&device);
 

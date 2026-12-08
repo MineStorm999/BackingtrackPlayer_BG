@@ -10,7 +10,8 @@ public:
   const std::shared_ptr<Song> GetSong();
   void Next();
   void Prev();
-
+  void Play();
+  void Pause();
   // should be called before accessing
   bool Valid();
 

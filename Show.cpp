@@ -73,6 +73,9 @@ const std::shared_ptr<Song> Show::GetSong() {
     m_currentSong = std::make_shared<Song>(dir, name);
     std::this_thread::sleep_for(
         std::chrono::milliseconds(1000)); // TODO remove DEBUG
+    if (m_currentSong) {
+      // m_currentSong->Pause(true);
+    }
   }
   if (!m_currentSong->Valid()) {
     return nullptr;
@@ -95,8 +98,18 @@ void Show::Prev() {
     m_songID = m_songs.size() - 1;
   }
 }
+void Show::Play() {
+  if (m_currentSong) {
+    m_currentSong->Play();
+  }
+};
 
 // check if show is valid
+void Show::Pause() {
+  if (m_currentSong) {
+    m_currentSong->Pause();
+  };
+}
 bool Show::Valid() { return m_ready; }
 
 // get the name
