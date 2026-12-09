@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <gio/gio.h>
 #include <memory>
 #include <mutex>
 #include <ostream>
@@ -234,8 +235,7 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
 
     auto path = std::string(mount_path);
     if (!is_removable_device(client, block)) { // DEBUG ONLY: ONLYFOR LAPTOP
-      path = "/home/spacedviking/Documents/BrassGazz/BackingTrackPlayer/"
-             "BackingtrackPlayer_BG";
+      path = INTERNAL_LIB_PATH;
     }
     if (!path.ends_with("/")) {
       path.append("/");
@@ -314,13 +314,20 @@ void TestAudio(Data *data) {
 
     printf("Press Enter to quit...\n");
     getchar();
-    /*if (state == 0) {
-      show->Pause();
+    std::shared_lock<std::shared_mutex> lock(data->lock);
+    if (!data->lib) {
+      continue;
+    }
+    if (!data->lib->GetShow()) {
+      continue;
+    }
+    if (state == 0) {
+      data->lib->GetShow()->Pause();
       state++;
     } else if (state == 1) {
-      show->Play();
+      data->lib->GetShow()->Play();
       state = 0;
-    }*/
+    }
   }
   ma_device_uninit(&device);
 }
@@ -340,6 +347,15 @@ void TestDisksLoop() {
   udata->client = client;
   udata->data = data;
   GDBusObjectManager *manager = udisks_client_get_object_manager(client);
+
+  // iterate already connected devices
+  GList *objects = g_dbus_object_manager_get_objects(manager);
+
+  for (GList *l = objects; l != nullptr; l = l->next) {
+    GDBusObject *object = G_DBUS_OBJECT(l->data);
+    on_object_added(manager, object, udata);
+  }
+  g_list_free_full(objects, g_object_unref);
 
   // Signale mit unseren Callback-Funktionen verknüpfen
   g_signal_connect(manager, "object-added", G_CALLBACK(on_object_added), udata);
