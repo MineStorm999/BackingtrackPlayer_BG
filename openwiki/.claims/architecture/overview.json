@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b2c3fb969a9fc6b6a6fd713db972a9994f7836178e7ad7a697efd624c8f01b38",
+  "claims": [
+    {
+      "id": "claim_4ac40175c3d940d1937ab9773ab2ddd4",
+      "statement": "Backend owns the miniaudio playback device (audio thread runs data_callback) and the UDisks2 watcher (object-added/removed callbacks); it exposes Play/Pause/Next/Previous/Playing/GetSongName guarded by a shared_mutex.",
+      "evidence": [
+        {
+          "resource": "repo://Backend.cpp#L1-L130",
+          "version": "repo-lines-v1:sha256:9e323b4ec2ed8f9783e84078619a4cd5906bcc44e974e0d467fac32d2d90982e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiNmE4ODJlMTRlZjFiZjg0ODRkOTQ0OWRhM2FmYTM5N2E4YzIzNTg1NzAyMTU4NjI4YmZmNzM3ODUxZmVjMThjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5YzVlM2JmYTIzZDQ3ZDgxMTk1YzEyMTBiMmQxYTQwZjRhMjJlNDA2NjU3OWE3M2ZmMGMzZjJmYWE2YzIxMWY2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZDIyNWQ1OGRkN2NlN2MxMDM2ZjY1YjFkNDhmODBjMDc3MjhiODNhM2NhOTExOTA2MDQ3MzRmOTU2MDNjZmNjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a70a296269d46eaaa9664f8d6c020e7",
+      "statement": "Library performs a non-recursive scan of a root directory for a valid *.show.json and exposes the current Show via an atomic shared_ptr.",
+      "evidence": [
+        {
+          "resource": "repo://Library.cpp",
+          "version": "repo-file-v1:sha256:4445ad7b12030a3358ce4282b110f4ec93781f0cd4ddc93da6f138518818b3fb"
+        }
+      ]
+    },
+    {
+      "id": "claim_73435c209bd749548b5eb327acdc078e",
+      "statement": "main.cpp constructs Backend and passes an idle callback that toggles play/pause on Enter.",
+      "evidence": [
+        {
+          "resource": "repo://main.cpp",
+          "version": "repo-file-v1:sha256:d94a70f79dedb5f2232c31c9488c6cdf10a2262d458a56364e15e900f84b05e9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}

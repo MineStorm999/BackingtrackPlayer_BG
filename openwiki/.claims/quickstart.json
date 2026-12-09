@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a9014b8aa82568b945ab881d3fd79b4981d2d6d882b3ccae883ddd208bb300c6",
+  "claims": [
+    {
+      "id": "claim_2461e4253694439bb46f3d7b8d744e01",
+      "statement": "The project builds BTP_Backend via CMake (Eigen via FetchContent, udisks2 via PkgConfig) and runs from the build directory.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt",
+          "version": "repo-file-v1:sha256:51f6b70bc986e3b5cddb361494472c1b612138c3db41e32389dd20fcce5e8cde"
+        }
+      ]
+    },
+    {
+      "id": "claim_bce09ebb575b4ce18a137ab4c897210f",
+      "statement": "Enter toggles play/pause via the idle callback in main.cpp.",
+      "evidence": [
+        {
+          "resource": "repo://main.cpp",
+          "version": "repo-file-v1:sha256:d94a70f79dedb5f2232c31c9488c6cdf10a2262d458a56364e15e900f84b05e9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}

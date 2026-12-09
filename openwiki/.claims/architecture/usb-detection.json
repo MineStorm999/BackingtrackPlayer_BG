@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d9cc4f88b6f0ceeb361f6b099fd348804c15b452daff4790a68195cfd51979ff",
+  "claims": [
+    {
+      "id": "claim_19fdb86793f44b37a402d3e9f6e193fb",
+      "statement": "The UDisks2 object-added/removed callbacks mount removable devices, build a Library from the mount path, and drop the library when its device is removed.",
+      "evidence": [
+        {
+          "resource": "repo://Backend.cpp#L1-L110",
+          "version": "repo-lines-v1:sha256:943ce00d67e518bc128f1ed262ec38fd3123019f41db855384e3484262bb1661:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiNmE4ODJlMTRlZjFiZjg0ODRkOTQ0OWRhM2FmYTM5N2E4YzIzNTg1NzAyMTU4NjI4YmZmNzM3ODUxZmVjMThjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkMjMzMDZkNjZmZjNjZTViNDUxYThkMDgzNmY5YWU2NDA3M2ZlZDE2MTYwZmExMDM5OTJkNGRjNGE5Njg1M2JjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5NDQ5YmU5ODhmZGY0NDE5ODY1ZTdkZGFjYzQ1YzdjZjBhMjZlMzhkNTU2MzM1Njk4OTFjOGIyZGUzNTBhZGM3In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a21e3931c5d4f9f8b73141947b09616",
+      "statement": "AudioLoop creates a miniaudio device using data_callback; the callback mixes the current song or advances/reverses on song end or invalid state, and stays silent when there is no valid show.",
+      "evidence": [
+        {
+          "resource": "repo://Backend.cpp#L290-L340",
+          "version": "repo-lines-v1:sha256:8279faf24d88d688b3a0f7520adcaa3facc47e569cc3e2768f8bcb1982bc8ef0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MWNjMGY3Y2NhMzM0ZDc1ZjNiMjU2ZGYxMzMzZDdlNmNiZTU2MDJmMWZmNGIwODllNDQ3OWZlN2FhOGY0NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYTU5OGQ0OGY5NzVkOTdjYTQ4MjZlYzZmM2Y4OWEwZjIzNTM2OTMxODc5M2U4NThlMGU3ODMzZjE1YmE4MDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMTlkNTkyMzZmZTMwZGY2ZDhlNWU5NDU4OGViZjg4YzZlNzI4MGVjMTk4YWJhODQ3NGFhOGQxYmYzZmNiMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMDA2ZTM5YThkZmZhMGRmZWI4YTNmZWViMDA2MTFkMGI2MTg4ZDU1YmEwZmUxNzcyMmI3Zjk5NmM5OWRhMzMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6c5ad9ab067c4e3561e38b721b3cbce9e45c243fc168bad13c9d0dd4a75042a7",
+  "claims": [
+    {
+      "id": "claim_daa8afc4b28b4dd3a9567068e7430e2a",
+      "statement": "A Show is loaded from a top-level *.show.json, requires a string name and a non-empty songs array, and lazily loads the current song via GetSong() with Next/Prev wrapping the index.",
+      "evidence": [
+        {
+          "resource": "repo://Show.cpp",
+          "version": "repo-file-v1:sha256:aa4be3a577dfdefe3b7a32223f3c5d2508129c70f0eeeedc9ed520bbf108c6ab"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dd31c06ba0543f6b8df1a433cc84576",
+      "statement": "Library scans the root non-recursively for the first valid .show.json and stores it in an atomic shared_ptr (the current show).",
+      "evidence": [
+        {
+          "resource": "repo://Library.cpp",
+          "version": "repo-file-v1:sha256:4445ad7b12030a3358ce4282b110f4ec93781f0cd4ddc93da6f138518818b3fb"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b948d767d784033bd8289773f00371c",
+      "statement": "A Song requires a string name and a non-empty tracks array; invalid tracks are dropped and an empty song is invalid.",
+      "evidence": [
+        {
+          "resource": "repo://Song.cpp#L1-L80",
+          "version": "repo-lines-v1:sha256:304fb59241557a4b523aeb884be1502a0e37c3a36b8cf8edde2981f1fab7a8db:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNmQ4MzViNzdkYzYyNWY2NzM1OWNjYjJiNzhlZTYwMWVmNTI0MWRiNTM2NTcxNTg1YmNiYjc0MzkyMmVlYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMjliNjEwNWEzNDc1NDQyODMyYjMwZWNmNmQ5ZjdjZTQ3MWVlNjdiYzY0ZjJiM2IyOTM2MDNiMDdmZThjMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMjUwMGU0ZDUyNTViY2MzZjFiN2JjOWM5MTQwZjRhNzI0NTQwYTJlYmNiYmEwYWY2MWUyNTYwNmFmZTUxODcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}

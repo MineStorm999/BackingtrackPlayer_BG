@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:75a186c9913cc995e48efa71bd4acc90ecc9ea12ba44a1082632cbdc58eec2c1",
+  "claims": [
+    {
+      "id": "claim_d1c75057d3c247fc84c41ce62968c188",
+      "statement": "Track wraps a ma_decoder, validates the JSON (path, numeric volume defaulting to 1.0, routing array with in-range output channels) and reads/mixes PCM frames into the output matrix.",
+      "evidence": [
+        {
+          "resource": "repo://Track.cpp#L1-L70",
+          "version": "repo-lines-v1:sha256:899f8d2be4aa3e23ac8620293eed843e1ed3673d00121467e6ab1f76d0627555:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ZjFjODcyYTk3NTQyM2ExYTRjYzMyNTJjNWYzNTU5ODk5MDdjZDA3NDRlZWU3NTgyZThmM2EwOTgyM2E0YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYjQwNWJhMWE0ZGQyMmNiZDc3OTBjMDczNzJlNDI3YThhMzk0OTJiZmU3NDIyMGQ4MWFiYTIxOWQ3MTZmNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkN2UyZDNkMTQ5YjY3NTkyZmNjY2Q5N2YxNmQyNDMyN2MyNjFmZmUzOWE1NjhhY2M4MTRlMWIwMTViMTIyMDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b4fddbc616d3451cbae9e8c231736d6c",
+      "statement": "Song owns the track list and the play/fade state machine (Play/Pause, StartFade/GetVolumeForNextSample) and mixes valid playing tracks into the output with a squared per-frame volume envelope.",
+      "evidence": [
+        {
+          "resource": "repo://Song.cpp#L1-L110",
+          "version": "repo-lines-v1:sha256:dbc56f5ed6e0207b94a025b4f0026028fed3dd6d1e703f8cae59251a4adf9fb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhYzZkODM1Yjc3ZGM2MjVmNjczNTljY2IyYjc4ZWU2MDFlZjUyNDFkYjUzNjU3MTU4NWJjYmI3NDM5MjJlZWJmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkMGI0N2E1NDQwNzgxMGUxM2IxYWQ3NWQwZDNlZDJjYjE1NTMyYjU4NGY0OTEzMTk3YzEyMWNiODNkNWVmNDFjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjZWI1NjgxZjM1NzJkNGJlMjY2MWRiNDE4NmY3MTM1YjY0OTgwZmIyNjBlZDljYTZkMDAyMjQ1NzA5NGY1MzFjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_54e7321973524eeeab11d19292ab7a82",
+      "statement": "Output is fixed at OUT_CHANNEL_COUNT (default 8) at SAMPLE_RATE (default 48000) via defines.h compile-time constants.",
+      "evidence": [
+        {
+          "resource": "repo://defines.h",
+          "version": "repo-file-v1:sha256:3768a1529cf64416ef4614ea2834d25f443316e386fd1bcaf3c4d99e7c4f8c46"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}
