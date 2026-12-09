@@ -1,6 +1,7 @@
 #include "Track.h"
 #include "miniaudio.h"
 #include <atomic>
+#include <string>
 
 class Song {
 public:
@@ -33,6 +34,8 @@ public:
 
   bool Finished();
 
+  std::string GetName();
+
 private:
   std::atomic<bool> m_ready{false};
   std::string m_dir{};
@@ -50,4 +53,5 @@ private:
       m_mustReverse; // used by audio thread, to know if to reverse
 
   std::atomic<float> m_volume;
+  std::string m_name{};
 };

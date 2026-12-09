@@ -29,6 +29,12 @@ bool Song::_FromJSON(nlohmann::json &config) {
     printf("ERROR config missing\n");
     return false;
   }
+  nlohmann::json &nameJS = config["name"];
+  if (!nameJS.is_string()) { // files missing
+    printf("ERROR name missing\n");
+    return false;
+  }
+  m_name = nameJS;
 
   nlohmann::json &tracksJS = config["tracks"];
   if (!tracksJS.is_array()) { // files missing
@@ -177,3 +183,4 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
   }
 }
 bool Song::Finished() { return m_finished; }
+std::string Song::GetName() { return m_name; };

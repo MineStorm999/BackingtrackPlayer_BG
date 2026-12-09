@@ -80,7 +80,8 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
     }
 
     auto path = std::string(mount_path);
-    if (!is_removable_device(client, block)) { // DEBUG ONLY: ONLYFOR LAPTOP
+    if (!is_removable_device(
+            client, block)) { // TODO VOLUMES COULD BE ROOT, so maybe disable
       path = INTERNAL_LIB_PATH;
     }
     if (!path.ends_with("/")) {
@@ -125,20 +126,73 @@ static void on_object_removed(GDBusObjectManager *manager, GDBusObject *object,
 }
 
 void Backend::Play() {
-  // TODO: implement me
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return;
+  }
+  auto show = m_data->data->lib->GetShow();
+  show->Play();
 }
 
 void Backend::Pause() {
-  // TODO: implement me
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return;
+  }
+  auto show = m_data->data->lib->GetShow();
+  show->Pause();
 }
 
 void Backend::Next() {
-  // TODO: implement me
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return;
+  }
+  auto show = m_data->data->lib->GetShow();
+  show->Next();
 }
 
-void Backend::Previus() {
-  // TODO: implement me
+void Backend::Previous() {
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return;
+  }
+  auto show = m_data->data->lib->GetShow();
+  show->Prev();
 }
+std::string Backend::GetSongName(bool withShow) {
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return "";
+  }
+  auto show = m_data->data->lib->GetShow();
+  return (withShow ? show->GetName() + "/" : "") + show->GetSong()->GetName();
+}
+
 void Backend::data_callback(ma_device *pDevice, void *pOutput,
                             const void *pInput, ma_uint32 frameCount) {
   if (!pDevice->pUserData) {
@@ -192,6 +246,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
     }
   }
 }
+
 void Backend::AudioLoop(Data *data) {
 
   ma_result result;
