@@ -31,7 +31,7 @@ include_directories(thirdparty)
 # compile opts
 message("Release build")
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64")
-    target_compile_options(BTP_Backend PRIVATE) #-O3 -mavx2)
+    target_compile_options(BTP_Backend PRIVATE -O3 -mavx2)
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "arm64")
     target_compile_options(BTP_Backend PRIVATE -O3 -mcpu=cortex-a76)
 endif()

@@ -1,6 +1,5 @@
 #include "Eigen/Core"
 #include "Track.h"
-#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
