@@ -1,0 +1,15 @@
+{
+  "name": "brassgaz-show-song-creator",
+  "version": "0.1.0",
+  "description": "Show/Song Creator webserver for Backing Track Player",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0",
+    "multer": "^2.5.0"
+  }
+}
