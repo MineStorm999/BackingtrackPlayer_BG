@@ -92,12 +92,20 @@ function readSong(root, relPath) {
   };
 }
 
-function writeSong(root, { name, tracks }) {
+function writeSong(root, { name, tracks, songPath }) {
   if (!name) throw httpError(400, 'Song name is required');
   if (!Array.isArray(tracks) || tracks.length === 0) throw httpError(400, 'Song needs at least one track');
   const safe = safeName(name);
-  const dir = path.join(root, safe);
-  const jsonAbs = path.join(dir, `${safe}.song.json`);
+  let jsonAbs;
+  let dir;
+  if (typeof songPath === 'string' && songPath.trim()) {
+    // keep an already-present song where it already lives
+    jsonAbs = resolveInRoot(root, songPath.trim());
+    dir = path.dirname(jsonAbs);
+  } else {
+    dir = path.join(root, safe);
+    jsonAbs = path.join(dir, `${safe}.song.json`);
+  }
   fs.mkdirSync(dir, { recursive: true });
 
   const outTracks = [];
@@ -106,8 +114,8 @@ function writeSong(root, { name, tracks }) {
       throw httpError(400, 'Track is missing a path');
     }
     // track path is relative to the song folder (e.g. "Tracks/xxx.wav")
-    resolveInRoot(root, path.posix.join(safe, t.path));
     const abs = path.join(dir, t.path);
+    resolveInRoot(root, relFromRoot(root, abs));
     if (!fs.existsSync(abs)) {
       throw httpError(400, `Track file not found: ${t.path}`);
     }
@@ -126,12 +134,17 @@ function writeSong(root, { name, tracks }) {
   return { name: String(name).trim(), path: relFromRoot(root, jsonAbs) };
 }
 
-function ensureSongDir(root, name) {
+function ensureSongDir(root, name, folder) {
   const safe = safeName(name);
-  const dir = path.join(root, safe);
-  const tracksDir = path.join(dir, 'Tracks');
+  let folderAbs;
+  if (typeof folder === 'string' && folder.trim()) {
+    folderAbs = resolveInRoot(root, folder.trim());
+  } else {
+    folderAbs = path.join(root, safe);
+  }
+  const tracksDir = path.join(folderAbs, 'Tracks');
   fs.mkdirSync(tracksDir, { recursive: true });
-  return { name: safe, folder: safe, tracksDir, jsonPath: path.join(dir, `${safe}.song.json`) };
+  return { name: safe, folder: relFromRoot(root, folderAbs), tracksDir, jsonPath: path.join(folderAbs, `${safe}.song.json`) };
 }
 
 function readShow(root, relPath) {
@@ -151,23 +164,18 @@ function readShow(root, relPath) {
     if (typeof s !== 'string') continue;
     const songAbs = resolveInRoot(root, s);
     if (!fs.existsSync(songAbs)) continue;
-    let songName = path.posix.basename(s, '.song.json');
-    try {
-      const sj = JSON.parse(fs.readFileSync(songAbs, 'utf8'));
-      if (sj && typeof sj.name === 'string') songName = sj.name;
-    } catch {
-      // keep fallback name
-    }
-    songs.push({ path: s, name: songName });
+    songs.push(s);
   }
   return { name: parsed.name, path: relPath, songs };
 }
 
-function writeShow(root, { name, songs }) {
+function writeShow(root, { name, songs, showPath }) {
   if (!name) throw httpError(400, 'Show name is required');
   if (!Array.isArray(songs) || songs.length === 0) throw httpError(400, 'Show needs at least one song');
   const safe = safeName(name);
-  const abs = path.join(root, `${safe}.show.json`);
+  const abs = showPath && typeof showPath === 'string' && showPath.trim()
+    ? resolveInRoot(root, showPath.trim())
+    : path.join(root, `${safe}.show.json`);
   const songPaths = [];
   for (const s of songs) {
     if (typeof s !== 'string' || s.length === 0) continue;

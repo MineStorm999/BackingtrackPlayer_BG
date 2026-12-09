@@ -167,7 +167,7 @@ async function saveShow(showToast) {
   }
   const songPaths = state.show.songs.map((s) => s.path);
   try {
-    const result = await apiClient.saveShow(name, songPaths);
+    const result = await apiClient.saveShow(name, songPaths, state.show.path);
     state.show.name = result.name;
     state.show.path = result.path;
     state.show.saved = true;
@@ -195,11 +195,12 @@ export function bindShowView({ showToast }) {
   el('refresh-show-btn').addEventListener('click', () => Promise.all([refreshShowList(showToast), refreshSongListCompat()]));
 
   refreshShowList(showToast);
+  refreshSongListCompat();
   renderShowEditor();
   renderShowList();
 }
 
-async function refreshSongListCompat() {
+export async function refreshSongListCompat() {
   // make sure the picker has current songs from the server
   try {
     const data = await apiClient.getSongs();

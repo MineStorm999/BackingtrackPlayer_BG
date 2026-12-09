@@ -1,6 +1,8 @@
 // Audio decoding, peak extraction and layered waveform rendering.
 // Decoding is async and cached in-memory for the lifetime of the page.
 
+import { volumeToLinear } from './state.js';
+
 const cache = new Map();
 const MAX_CACHE = 40;
 let audioCtx = null;
@@ -156,4 +158,94 @@ function hexA(hex, alpha) {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// Sum the routed input-channel peaks across ALL tracks for one output channel.
+// Each track's channels are weighted by that track's linear volume gain.
+export function computeOutputPeaks(tracks, outputIndex) {
+  const peaks = new Float32Array(BUCKETS);
+  let anyRouted = false;
+  for (const track of tracks) {
+    if (!track || !track.decoded) continue;
+    const gain = Number.isFinite(volumeToLinear(track)) ? Math.max(0, volumeToLinear(track)) : 0;
+    const routing = Array.isArray(track.routing) ? track.routing : [];
+    const ch = track.decoded.channels;
+    for (let i = 0; i < ch.length; i++) {
+      const row = Array.isArray(routing[i]) ? routing[i] : [];
+      if (!row.includes(outputIndex)) continue;
+      anyRouted = true;
+      const cp = ch[i];
+      for (let b = 0; b < BUCKETS; b++) peaks[b] += cp[b] * gain;
+    }
+  }
+  return { peaks, anyRouted };
+}
+
+// Draw the 8 output-channel waveforms, once per song, summed across every
+// track's routed inputs and scaled by each track's volume (linear gain).
+// Returns nothing.
+export function drawSongOutputs(canvas, tracks, outputs = 8) {
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.clientWidth || 300;
+  const cssHeight = canvas.clientHeight || 240;
+  if (cssWidth === 0 || cssHeight === 0) return;
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
+  const rowH = cssHeight / outputs;
+  for (let o = 0; o < outputs; o++) {
+    const { peaks, anyRouted } = computeOutputPeaks(tracks, o);
+    drawOutputRow(ctx, cssWidth, rowH, o, peaks, anyRouted);
+  }
+}
+
+function drawOutputRow(ctx, cssWidth, rowH, o, peaks, routed) {
+  const pad = 2;
+  const top = o * rowH + pad;
+  const height = rowH - pad * 2;
+  const mid = top + height / 2;
+  const half = height / 2;
+
+  if (o > 0) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, o * rowH + 0.5);
+    ctx.lineTo(cssWidth, o * rowH + 0.5);
+    ctx.stroke();
+  }
+
+  // mid flat baseline
+  ctx.strokeStyle = routed ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.08)';
+  ctx.beginPath();
+  ctx.moveTo(0, mid);
+  ctx.lineTo(cssWidth, mid);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, mid);
+  for (let b = 0; b < BUCKETS; b++) {
+    const x = (b / (BUCKETS - 1)) * (cssWidth - 1);
+    const y = mid - Math.min(1, peaks[b]) * half;
+    ctx.lineTo(x, y);
+  }
+  for (let b = BUCKETS - 1; b >= 0; b--) {
+    const x = (b / (BUCKETS - 1)) * (cssWidth - 1);
+    const y = mid + Math.min(1, peaks[b]) * half;
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+
+  if (routed) {
+    ctx.fillStyle = 'rgba(255, 106, 213, 0.28)';
+    ctx.strokeStyle = 'rgba(255, 106, 213, 0.9)';
+  } else {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+  }
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }

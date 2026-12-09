@@ -22,8 +22,12 @@
 - layered waveform rendering with legend
     - routed channels get rendered on top
     - async & cashed
+    - left inputs
+    - right outputs
 - volume in dB and -inf - +10
-- design: ![alt text](image.png)
+- design: 
+    - ![alt text](image.png)
+    - ![alt text](image-1.png)
 
 ## Bulk Editing
 - selection of tracks

@@ -3,8 +3,8 @@
 import { state, restoreEditor } from './state.js';
 import { apiClient } from './api.js';
 import { bindSettings, renderRootChip } from './settingsView.js';
-import { bindSongView } from './songView.js';
-import { bindShowView } from './showView.js';
+import { bindSongView, refreshSongList } from './songView.js';
+import { bindShowView, refreshShowList, refreshSongListCompat } from './showView.js';
 
 function el(id) { return document.getElementById(id); }
 
@@ -30,6 +30,9 @@ function navigate(tab) {
   document.querySelectorAll('.view').forEach((view) => {
     view.classList.toggle('active', view.id === `view-${tab}`);
   });
+  // auto-refresh already-present songs/shows whenever their tab is (re)entered
+  if (tab === 'songs') refreshSongList(showToast);
+  if (tab === 'shows') { refreshShowList(showToast); refreshSongListCompat(); }
 }
 
 function wireTabs() {

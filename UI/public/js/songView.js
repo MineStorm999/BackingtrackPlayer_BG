@@ -7,10 +7,11 @@ import {
   clearEditor,
   makeTrack,
   markDirty,
+  persistEditor,
   volumeToLinear,
   formatDb,
 } from './state.js';
-import { decodeTrack, formatDuration, drawWaveform, channelColor } from './waveform.js';
+import { decodeTrack, formatDuration, drawWaveform, drawSongOutputs, channelColor } from './waveform.js';
 
 function el(id) { return document.getElementById(id); }
 
@@ -96,7 +97,7 @@ async function loadSong(path, showToast) {
     updateBulkBar();
     renderSongList();
     renderDirtyDot();
-    try { localStorage.setItem('bg-song-editor-v1', JSON.stringify({ name: state.song.name, path: state.song.path, tracks: [] })); } catch { /* ignore */ }
+    persistEditor();
     if (showToast) showToast(`Loaded ${data.song.name}`, 'ok');
   } catch (err) {
     if (showToast) showToast(`Could not load song: ${err.message}`, 'err');
@@ -164,12 +165,17 @@ function renderTracks() {
     volBox.append(slider, dbValue, muteBtn, delBtn);
     head.append(checkbox, nameEl, metaEl, volBox);
 
-    // waveform
+    // waveform: left = inputs, right = outputs
     const wrap = h('div', 'waveform-wrap');
+    const inputsCol = h('div', 'waveform-col');
+    inputsCol.appendChild(h('div', 'waveform-col-title', 'Inputs'));
     const canvas = document.createElement('canvas');
-    canvas.height = 110;
-    const loading = h('div', 'waveform-loading', 'Decoding audio…');
-    wrap.append(canvas, loading);
+    canvas.className = 'input-canvas';
+    inputsCol.appendChild(canvas);
+    wrap.append(inputsCol);
+    if (!track.decoded && track.decodeState !== 'error') {
+      wrap.appendChild(h('div', 'waveform-loading', 'Decoding audio…'));
+    }
 
     // legend
     const legend = h('div', 'legend');
@@ -198,6 +204,8 @@ function renderTracks() {
       dbValue.textContent = track.muted ? 'Muted' : formatDb(track.volumeDb);
       notifyDirty();
       updateBulkBar();
+      redrawTrackWaveforms(card, track);
+      renderSongOutputs();
     });
 
     muteBtn.addEventListener('click', () => {
@@ -207,6 +215,8 @@ function renderTracks() {
       dbValue.textContent = track.muted ? 'Muted' : formatDb(track.volumeDb);
       notifyDirty();
       updateBulkBar();
+      redrawTrackWaveforms(card, track);
+      renderSongOutputs();
     });
 
     delBtn.addEventListener('click', () => {
@@ -219,6 +229,8 @@ function renderTracks() {
   });
   el('track-list-empty').hidden = state.song.tracks.length > 0;
   renderDirtyDot();
+  state.song.tracks.forEach((track) => redrawTrackWaveforms(track._card, track));
+  renderSongOutputs();
 }
 
 function renderRoutingMatrix(card, track) {
@@ -252,7 +264,8 @@ function renderRoutingMatrix(card, track) {
         btn.classList.toggle('on', track.routing[i].includes(o));
         notifyDirty();
         updateLegend(card, track);
-        if (track.decoded) drawWaveform(card.querySelector('canvas'), track.decoded, track.routing);
+        redrawTrackWaveforms(card, track);
+        renderSongOutputs();
       });
       td.appendChild(btn);
       row.appendChild(td);
@@ -278,6 +291,29 @@ function updateLegend(card, track) {
   }
 }
 
+function redrawTrackWaveforms(card, track) {
+  if (!card || !track.decoded) return;
+  const inputCanvas = card.querySelector('.input-canvas');
+  if (inputCanvas) drawWaveform(inputCanvas, track.decoded, track.routing);
+}
+
+// The right column renders once per song: the 8 output channels summed
+// across every track's routed inputs, scaled by each track's linear volume.
+function renderSongOutputs() {
+  const canvas = el('song-outputs-canvas');
+  const empty = el('outputs-empty');
+  if (!canvas || !empty) return;
+  const tracks = state.song.tracks.filter((t) => t.decoded);
+  if (!tracks.length) {
+    empty.hidden = false;
+    canvas.classList.add('hidden');
+    return;
+  }
+  empty.hidden = true;
+  canvas.classList.remove('hidden');
+  drawSongOutputs(canvas, state.song.tracks, ORCH);
+}
+
 function trackToSave(track) {
   return {
     path: track.path,
@@ -292,7 +328,7 @@ function removeTrack(uidValue) {
   const [removed] = state.song.tracks.splice(idx, 1);
   state.selected.delete(removed.uid);
   if (removed.savedPath) {
-    apiClient.deleteTrack(state.song.name, removed.savedPath).catch(() => {});
+    apiClient.deleteTrack(state.song.name, removed.savedPath, trackFolder()).catch(() => {});
   }
   renderTracks();
   updateBulkBar();
@@ -323,8 +359,9 @@ async function refreshWaveforms() {
       const freshCard = track._card;
       if (freshCard) {
         freshCard.querySelector('.track-meta').textContent = `${decoded.channelCount} ch · ${formatDuration(decoded.duration)}`;
-        drawWaveform(freshCard.querySelector('canvas'), decoded, track.routing);
+        redrawTrackWaveforms(freshCard, track);
         updateLegend(freshCard, track);
+        renderSongOutputs();
       }
     } catch (err) {
       track.decodeState = 'error';
@@ -343,8 +380,15 @@ async function refreshWaveforms() {
 
 function updateBulkBar() {
   const count = state.selected.size;
-  el('bulk-bar').hidden = count === 0;
-  el('bulk-count').textContent = `${count} track${count === 1 ? '' : 's'} selected`;
+  const total = state.song.tracks.length;
+  el('bulk-count').textContent = `${count} of ${total} track${total === 1 ? '' : 's'} selected`;
+  el('bulk-select-all').hidden = total === 0 || count === total;
+  el('bulk-select-all').disabled = total === 0 || count === total;
+  const hasSelection = count > 0;
+  el('bulk-volume-slider').disabled = !hasSelection;
+  el('bulk-volume-apply').disabled = !hasSelection;
+  el('bulk-routing-open').disabled = !hasSelection;
+  el('bulk-clear').disabled = !hasSelection;
 }
 
 function applyBulkVolume(db) {
@@ -442,7 +486,7 @@ async function saveSong(showToast) {
   }
   const tracks = state.song.tracks.map(trackToSave);
   try {
-    const result = await apiClient.saveSong(name, tracks);
+    const result = await apiClient.saveSong(name, tracks, state.song.path);
     state.song.name = result.name;
     state.song.path = result.path;
     state.song.folder = result.path.split('/').slice(0, -1).join('/');
@@ -451,7 +495,7 @@ async function saveSong(showToast) {
     state.song.tracks.forEach((t, i) => {
       t.savedPath = tracks[i].path;
     });
-    try { localStorage.setItem('bg-song-editor-v1', JSON.stringify({ name: result.name, path: result.path, tracks: [] })); } catch { /* ignore */ }
+    persistEditor();
     el('song-name-input').value = result.name;
     renderDirtyDot();
     updateBulkBar();
@@ -474,15 +518,17 @@ async function uploadFiles(files, showToast) {
     showToast('Name the song first, then add tracks.', 'err');
     return;
   }
+  const folder = trackFolder();
   try {
-    await apiClient.ensureSong(name);
+    const ensured = await apiClient.ensureSong(name, folder);
+    if (ensured && ensured.folder) state.song.folder = ensured.folder;
   } catch (err) {
     showToast(`Could not create song folder: ${err.message}`, 'err');
     return;
   }
   for (const file of files) {
     try {
-      const result = await apiClient.uploadTrack(file, name);
+      const result = await apiClient.uploadTrack(file, name, folder);
       if (result.folder) state.song.folder = result.folder;
       state.song.tracks.push(makeTrack({
         path: result.path,
@@ -542,6 +588,12 @@ export function bindSongView({ showToast }) {
     const v = Number(el('bulk-volume-slider').value);
     applyBulkVolume(v <= -60 ? null : v);
   });
+  el('bulk-select-all').addEventListener('click', () => {
+    state.selected.clear();
+    state.song.tracks.forEach((t) => state.selected.add(t.uid));
+    renderTracks();
+    updateBulkBar();
+  });
   el('bulk-routing-open').addEventListener('click', openBulkRouting);
   el('bulk-clear').addEventListener('click', () => {
     state.selected.clear();
@@ -564,20 +616,19 @@ export function bindSongView({ showToast }) {
   renderTracks();
   updateBulkBar();
   refreshWaveforms();
+
+  // Input waves render at any time: redraw the canvas layer whenever the
+  // layout changes (window resize) so they never go stale.
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      state.song.tracks.forEach((track) => redrawTrackWaveforms(track._card, track));
+      renderSongOutputs();
+    }, 150);
+  });
 }
 
 function persistSnapshot() {
-  if (!state.song.name) return;
-  try {
-    localStorage.setItem('bg-song-editor-v1', JSON.stringify({
-      name: state.song.name,
-      path: state.song.path,
-      tracks: state.song.tracks.map((t) => ({
-        uid: t.uid, path: t.path, displayName: t.displayName,
-        volumeDb: t.volumeDb, muted: t.muted, routing: t.routing,
-        channelCount: t.channelCount, duration: t.duration,
-        savedPath: t.savedPath,
-      })),
-    }));
-  } catch { /* ignore */ }
+  persistEditor();
 }

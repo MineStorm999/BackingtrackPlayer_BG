@@ -30,17 +30,18 @@ export const apiClient = {
 
   getShows: () => api('/api/shows'),
   getShow: (path) => api(`/api/show?path=${encodeURIComponent(path)}`),
-  saveShow: (name, songs) => api('/api/show/save', { method: 'POST', body: { name, songs } }),
+  saveShow: (name, songs, showPath) => api('/api/show/save', { method: 'POST', body: { name, songs, path: showPath } }),
 
   getSongs: () => api('/api/songs'),
   getSong: (path) => api(`/api/song?path=${encodeURIComponent(path)}`),
-  ensureSong: (name) => api('/api/songs/ensure', { method: 'POST', body: { name } }),
-  saveSong: (name, tracks) => api('/api/song/save', { method: 'POST', body: { name, tracks } }),
-  uploadTrack: (file, songName) => {
+  ensureSong: (name, folder) => api('/api/songs/ensure', { method: 'POST', body: { name, folder } }),
+  saveSong: (name, tracks, songPath) => api('/api/song/save', { method: 'POST', body: { name, tracks, path: songPath } }),
+  uploadTrack: (file, songName, folder) => {
     const form = new FormData();
     form.append('song', songName);
+    if (folder) form.append('folder', folder);
     form.append('file', file);
     return api('/api/tracks', { method: 'POST', form });
   },
-  deleteTrack: (songName, trackPath) => api('/api/tracks/delete', { method: 'POST', body: { song: songName, trackPath } }),
+  deleteTrack: (songName, trackPath, folder) => api('/api/tracks/delete', { method: 'POST', body: { song: songName, trackPath, folder } }),
 };

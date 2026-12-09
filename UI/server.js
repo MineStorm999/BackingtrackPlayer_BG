@@ -99,7 +99,7 @@ app.get(`${API_PREFIX}/show`, (req, res) => {
     const root = getRoot();
     const rel = req.query.path;
     if (!rel) return res.status(400).json({ error: 'path is required' });
-    res.json(readShow(root, rel));
+    res.json({ show: readShow(root, rel) });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
   }
@@ -110,7 +110,8 @@ app.post(`${API_PREFIX}/show/save`, (req, res) => {
     const root = getRoot();
     const name = req.body && req.body.name;
     const songs = req.body && req.body.songs;
-    const out = writeShow(root, { name, songs });
+    const showPath = req.body && req.body.path;
+    const out = writeShow(root, { name, songs, showPath });
     res.json(out);
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
@@ -137,7 +138,7 @@ app.get(`${API_PREFIX}/song`, (req, res) => {
     // attach an absolute-safe audio URL builder contract
     const songFolder = path.posix.dirname(song.path);
     song.tracks = song.tracks.map((t) => ({ ...t, audioUrl: `/api/audio?song=${encodeURIComponent(songFolder)}&track=${encodeURIComponent(t.path)}` }));
-    res.json(song);
+    res.json({ song });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
   }
@@ -148,8 +149,9 @@ app.post(`${API_PREFIX}/songs/ensure`, (req, res) => {
     const root = getRoot();
     const name = req.body && req.body.name;
     if (!name) return res.status(400).json({ error: 'name is required' });
-    const { name: safe, folder } = ensureSongDir(root, name);
-    res.json({ name: safe, folder });
+    const folder = req.body && req.body.folder;
+    const { name: safe, folder: f } = ensureSongDir(root, name, folder);
+    res.json({ name: safe, folder: f });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
   }
@@ -160,7 +162,8 @@ app.post(`${API_PREFIX}/song/save`, (req, res) => {
     const root = getRoot();
     const name = req.body && req.body.name;
     const tracks = req.body && req.body.tracks;
-    const out = writeSong(root, { name, tracks });
+    const songPath = req.body && req.body.path;
+    const out = writeSong(root, { name, tracks, songPath });
     res.json(out);
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message });
@@ -215,8 +218,12 @@ app.post(`${API_PREFIX}/tracks`, upload.single('file'), (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'file is required' });
     const root = getRoot();
     const name = req.body && req.body.song;
+    const folder = req.body && req.body.folder;
     const safe = safeName(name || '');
-    const tracksDir = path.join(root, safe, 'Tracks');
+    const folderAbs = folder && typeof folder === 'string' && folder.trim()
+      ? resolveInRoot(root, folder.trim())
+      : path.join(root, safe);
+    const tracksDir = path.join(folderAbs, 'Tracks');
     fs.mkdirSync(tracksDir, { recursive: true });
     const clean = uniqueAudioFilename(tracksDir, req.file.originalname || 'track.wav');
     const target = path.join(tracksDir, clean);
@@ -232,7 +239,7 @@ app.post(`${API_PREFIX}/tracks`, upload.single('file'), (req, res) => {
     }
     const out = {
       file: clean,
-      folder: safe,
+      folder: folder && typeof folder === 'string' && folder.trim() ? folder.trim() : safe,
       path: `Tracks/${clean}`,
       relToRoot: relFromRoot(root, target),
       originalName: req.file.originalname,
@@ -249,8 +256,9 @@ app.post(`${API_PREFIX}/tracks/delete`, (req, res) => {
     const name = req.body && req.body.song;
     const trackPath = req.body && req.body.trackPath;
     if (!name || !trackPath) return res.status(400).json({ error: 'song and trackPath are required' });
+    const folder = req.body && req.body.folder;
     const safe = safeName(name);
-    const rel = path.posix.join(safe, trackPath);
+    const rel = path.posix.join(folder && typeof folder === 'string' && folder.trim() ? folder.trim() : safe, trackPath);
     const abs = resolveInRoot(root, rel);
     if (!fs.existsSync(abs)) return res.status(404).json({ error: `Track not found: ${trackPath}` });
     fs.unlinkSync(abs);

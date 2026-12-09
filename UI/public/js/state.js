@@ -76,6 +76,7 @@ export function persistEditor() {
     const snapshot = {
       name: state.song.name,
       path: state.song.path,
+      folder: state.song.folder || null,
       tracks: state.song.tracks.map((t) => ({
         uid: t.uid,
         path: t.path,
@@ -102,6 +103,7 @@ export function restoreEditor() {
       id: snapshot.path || null,
       name: snapshot.name || '',
       path: snapshot.path || null,
+      folder: snapshot.folder || null,
       saved: !!snapshot.path,
       dirty: !!(snapshot.name || snapshot.tracks?.length),
       tracks: (snapshot.tracks || []).map((t) => makeTrack({
