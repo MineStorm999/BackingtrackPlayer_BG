@@ -301,7 +301,6 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
 void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   ma_result result;
-  ma_decoder decoder;
   ma_device_config deviceConfig;
   ma_device device;
   /*
@@ -329,7 +328,6 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
-    ma_decoder_uninit(&decoder);
     return;
   }
 
@@ -369,6 +367,7 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   if (!client) {
     std::cerr << "UDisks2 Fehler: " << error->message << "\n";
     g_error_free(error);
+    free(data);
     return;
   }
 
@@ -398,8 +397,6 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   std::cout << "Überwache USB-Geräte... Drücken Sie Enter zum Beenden.\n";
   m_data = udata;
   AudioLoop(data, idleFunc);
-  m_data = nullptr;
-  udata->data = nullptr;
   free(data);
   free(udata);
 

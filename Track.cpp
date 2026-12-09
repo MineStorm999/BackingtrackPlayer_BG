@@ -64,7 +64,7 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
       m_routingMatrix[i][j] = jDstChannels[j];
 
       if (jDstChannels[j] >= OUT_CHANNEL_COUNT ||
-          jDstChannels < 0) { // dst channel id out of range
+          jDstChannels[j] < 0) { // dst channel id out of range
         printf(
             "ERROR routing matrix is in wrong: st channel id out of range\n");
         ma_decoder_uninit(&m_decoder);
