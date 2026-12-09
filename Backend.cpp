@@ -54,10 +54,17 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
   UDisksFilesystem *fs = udisks_object_peek_filesystem(udisks_obj);
   // Nur reagieren, wenn es ein Blockgerät mit Dateisystem und ein Wechselmedium
   // ist
+
   if (block && fs) {
     const gchar *device = udisks_block_get_device(block);
     const gchar *label = udisks_block_get_id_label(block);
-
+    if (!is_removable_device(
+            client, block)) { // TODO VOLUMES COULD BE ROOT, so maybe disable
+      return;
+    }
+    if (std::string(label).find("BG-SHOW") == std::string::npos) {
+      // return;
+    }
     // Auto-Mount, falls noch nicht eingehängt
     gchar *mount_path = nullptr;
     const gchar *const *existing = udisks_filesystem_get_mount_points(fs);
@@ -65,7 +72,7 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       mount_path = g_strdup(existing[0]);
     } else {
       GError *error = nullptr;
-      GVariant *options = g_variant_new("a{sv}", nullptr);
+      GVariant *options = g_variant_new("a{sv}", g_variant_new_string("ro"));
       if (udisks_filesystem_call_mount_sync(fs, options, &mount_path, nullptr,
                                             &error) &&
           mount_path) {
@@ -85,6 +92,8 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
     if (!is_removable_device(
             client, block)) { // TODO VOLUMES COULD BE ROOT, so maybe disable
       path = INTERNAL_LIB_PATH;
+      g_free(mount_path);
+      return;
     }
     if (!path.ends_with("/")) {
       path.append("/");
@@ -206,7 +215,7 @@ bool Backend::Playing() {
   if (!m_data->data) {
     return false;
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
   if (!m_data->data->lib) {
     return false;
   }
@@ -228,7 +237,7 @@ std::string Backend::GetSongName(bool withShow) {
   if (!m_data->data) {
     return "";
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
   if (!m_data->data->lib) {
     return "";
   }
@@ -360,7 +369,6 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 }
 
 void Backend::DiscLoop(IdleFunc idleFunc) {
-
   Data *data = new Data();
   GError *error = nullptr;
   UDisksClient *client = udisks_client_new_sync(nullptr, &error);
@@ -406,7 +414,6 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
 
   g_main_loop_unref(loop);
   g_object_unref(client);
-  free(data);
 }
 
 void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
