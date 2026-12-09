@@ -193,9 +193,8 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
   }
 }
 void Backend::AudioLoop(Data *data) {
-  device
 
-      ma_result result;
+  ma_result result;
   ma_decoder decoder;
   ma_device_config deviceConfig;
   ma_device device;
