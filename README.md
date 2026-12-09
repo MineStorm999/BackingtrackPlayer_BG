@@ -63,12 +63,9 @@ from project root run
 ```
 "name":"show name",
 "songs":[
-    {
-        "path":"path/to/show.config"
-    },
-    {
-        "path":"path/to/show1.config"
-    }
+    "path/to/song",
+    "path/to/song2",
+    "path/to/song..."
 ]
 ```
 **Folder Structure Example**

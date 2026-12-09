@@ -2,7 +2,6 @@
 #include "json.hpp"
 #include <fstream>
 #include <memory>
-#include <thread>
 
 Show::Show(const std::string &dir, const std::string &path) {
   m_dir = dir;

@@ -1,6 +1,8 @@
 #include "Backend.h"
 #include "defines.h"
 #include <chrono>
+#include <cstddef>
+#include <cstdlib>
 #include <iostream>
 #include <mutex>
 #include <shared_mutex>
@@ -103,6 +105,7 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       data->data->lib = new_lib;
       std::cout << "creating lib successfully" << std::endl;
     }
+    g_free(mount_path);
   }
 }
 
@@ -288,17 +291,16 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
                                        frameCount);
 
     song->MixTracksToOut(dstMat, frameCount);
-
-    for (int i = 0; i < frameCount; i++) {
-      dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
-    }
+    /*
+        for (int i = 0; i < frameCount; i++) {
+          dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
+        }*/
   }
 }
 
 void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   ma_result result;
-  ma_decoder decoder;
   ma_device_config deviceConfig;
   ma_device device;
   /*
@@ -326,7 +328,6 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
-    ma_decoder_uninit(&decoder);
     return;
   }
 
@@ -366,6 +367,7 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   if (!client) {
     std::cerr << "UDisks2 Fehler: " << error->message << "\n";
     g_error_free(error);
+    free(data);
     return;
   }
 
@@ -395,7 +397,8 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   std::cout << "Überwache USB-Geräte... Drücken Sie Enter zum Beenden.\n";
   m_data = udata;
   AudioLoop(data, idleFunc);
-  std::cin.get();
+  free(data);
+  free(udata);
 
   // Sauberes Beenden der Loop und Aufräumen
   g_main_loop_quit(loop);
