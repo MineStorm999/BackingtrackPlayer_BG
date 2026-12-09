@@ -1,8 +1,11 @@
 #pragma once
 #include "Library.h"
 #include "miniaudio.h"
+#include <chrono>
+#include <functional>
 #include <shared_mutex>
 #include <string>
+#include <thread>
 #include <udisks/udisks.h>
 
 struct Data {
@@ -25,21 +28,28 @@ public:
   void Next();
   // thread safe
   void Previous();
-
   // void Back();  // TODO multiple shows
 
+  // Getter
+
+  // thread safe
+  bool Playing();
   // thread safe
   std::string GetSongName(bool withShow); // TODO multiple shows
+  // void Back();  // TODO multiple shows
 
   static void data_callback(ma_device *pDevice, void *pOutput,
                             const void *pInput, ma_uint32 frameCount);
 
-  void Run();
+  using IdleFunc = std::function<void(Backend *)>;
+  void Run(IdleFunc idleFunc = [](Backend *backend) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+  });
 
 private:
-  void AudioLoop(Data *data);
+  void AudioLoop(Data *data, IdleFunc idleFunc);
 
-  void DiscLoop();
+  void DiscLoop(IdleFunc idleFunc);
 
   UData *m_data{nullptr};
 };

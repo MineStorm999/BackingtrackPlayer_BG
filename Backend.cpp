@@ -137,6 +137,9 @@ void Backend::Play() {
     return;
   }
   auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return;
+  }
   show->Play();
 }
 
@@ -152,6 +155,9 @@ void Backend::Pause() {
     return;
   }
   auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return;
+  }
   show->Pause();
 }
 
@@ -167,6 +173,9 @@ void Backend::Next() {
     return;
   }
   auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return;
+  }
   show->Next();
 }
 
@@ -182,14 +191,53 @@ void Backend::Previous() {
     return;
   }
   auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return;
+  }
   show->Prev();
 }
+bool Backend::Playing() {
+  if (!m_data) {
+    return false;
+  }
+  if (!m_data->data) {
+    return false;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return false;
+  }
+
+  auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return false;
+  }
+  auto song = show->GetSong();
+  if (!song) {
+    return false;
+  }
+  return song->Playing();
+}
 std::string Backend::GetSongName(bool withShow) {
+  if (!m_data) {
+    return "";
+  }
+  if (!m_data->data) {
+    return "";
+  }
   std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
   if (!m_data->data->lib) {
     return "";
   }
+
   auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return "";
+  }
+  auto song = show->GetSong();
+  if (!song) {
+    return "";
+  }
   return (withShow ? show->GetName() + "/" : "") + show->GetSong()->GetName();
 }
 
@@ -247,7 +295,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
   }
 }
 
-void Backend::AudioLoop(Data *data) {
+void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   ma_result result;
   ma_decoder decoder;
@@ -305,12 +353,12 @@ void Backend::AudioLoop(Data *data) {
       data->lib->GetShow()->Play();
       state = 0;
     }*/
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    idleFunc(this);
   }
   ma_device_uninit(&device);
 }
 
-void Backend::DiscLoop() {
+void Backend::DiscLoop(IdleFunc idleFunc) {
 
   Data *data = new Data();
   GError *error = nullptr;
@@ -345,8 +393,8 @@ void Backend::DiscLoop() {
   std::thread dbus_thread([loop]() { g_main_loop_run(loop); });
 
   std::cout << "Überwache USB-Geräte... Drücken Sie Enter zum Beenden.\n";
-
-  AudioLoop(data);
+  m_data = udata;
+  AudioLoop(data, idleFunc);
   std::cin.get();
 
   // Sauberes Beenden der Loop und Aufräumen
@@ -358,4 +406,4 @@ void Backend::DiscLoop() {
   free(data);
 }
 
-void Backend::Run() { DiscLoop(); }
+void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
