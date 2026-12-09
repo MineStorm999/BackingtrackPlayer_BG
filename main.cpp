@@ -5,7 +5,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <ostream>
+#include <shared_mutex>
 #include <thread>
 #include <unistd.h>
 #define MINIAUDIO_IMPLEMENTATION
@@ -51,7 +53,8 @@ void sleep_ms(int milliseconds) { // cross-platform sleep function
 }
 
 struct Data {
-  std::atomic<std::shared_ptr<Library>> lib{nullptr};
+  std::shared_mutex lock{};
+  std::shared_ptr<Library> lib{nullptr};
 };
 
 void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
@@ -59,45 +62,52 @@ void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
   if (!pDevice->pUserData) {
     return;
   }
-  std::shared_ptr<Library> lib = ((Data *)pDevice->pUserData)->lib.load();
-  if (!lib) {
+  Data *data = (Data *)pDevice->pUserData;
+  if (!data) {
     return;
   }
-  std::shared_ptr<Show> show =
-      lib->GetShow(); // load atomic shared ptr now it cant get deleted
-
-  if (!show) {
-    return;
-  }
-  if (!show->Valid()) {
-    return;
-  }
-  std::shared_ptr<Song> song = show->GetSong();
-  if (!song) {
-    printf("Gone\n");
-    show->Prev();
-    return;
-  }
-  if (!song->Valid()) {
-    printf("Invalid\n");
-    show->Prev();
-    return;
-  }
-  if (!song->Playing()) {
-    if (song->Finished()) {
-      printf("Finished\n");
-      show->Next();
+  std::shared_lock<std::shared_mutex> lock(data->lock);
+  {
+    std::shared_ptr<Library> lib = ((Data *)pDevice->pUserData)->lib;
+    if (!lib) {
+      return;
     }
-    return;
-  }
+    std::shared_ptr<Show> show =
+        lib->GetShow(); // load atomic shared ptr now it cant get deleted
 
-  Eigen::Map<Eigen::MatrixXf> dstMat((float *)pOutput, OUT_CHANNEL_COUNT,
-                                     frameCount);
+    if (!show) {
+      return;
+    }
+    if (!show->Valid()) {
+      return;
+    }
+    std::shared_ptr<Song> song = show->GetSong();
+    if (!song) {
+      printf("Gone\n");
+      show->Prev();
+      return;
+    }
+    if (!song->Valid()) {
+      printf("Invalid\n");
+      show->Prev();
+      return;
+    }
+    if (!song->Playing()) {
+      if (song->Finished()) {
+        printf("Finished\n");
+        show->Next();
+      }
+      return;
+    }
 
-  song->MixTracksToOut(dstMat, frameCount);
+    Eigen::Map<Eigen::MatrixXf> dstMat((float *)pOutput, OUT_CHANNEL_COUNT,
+                                       frameCount);
 
-  for (int i = 0; i < frameCount; i++) {
-    dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
+    song->MixTracksToOut(dstMat, frameCount);
+
+    for (int i = 0; i < frameCount; i++) {
+      dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
+    }
   }
 }
 
@@ -195,7 +205,7 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
   UDisksFilesystem *fs = udisks_object_peek_filesystem(udisks_obj);
   // Nur reagieren, wenn es ein Blockgerät mit Dateisystem und ein Wechselmedium
   // ist
-  if (block && fs && is_removable_device(client, block)) {
+  if (block && fs) {
     const gchar *device = udisks_block_get_device(block);
     const gchar *label = udisks_block_get_id_label(block);
 
@@ -221,25 +231,31 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       }
       g_variant_unref(options);
     }
+
     auto path = std::string(mount_path);
+    if (!is_removable_device(client, block)) { // DEBUG ONLY: ONLYFOR LAPTOP
+      path = "/home/spacedviking/Documents/BrassGazz/BackingTrackPlayer/"
+             "BackingtrackPlayer_BG";
+    }
     if (!path.ends_with("/")) {
       path.append("/");
     }
 
     std::cout << "[ANGESCHLOSSEN] Gerät: " << device
               << " | Label: " << (label && *label ? label : "Unbenannt")
-              << " | Mount: " << path << "\n";
+              << " | Mmake_sharedount: " << path << "\n";
 
     std::cout << "Try creating lib" << std::endl;
-    if (!data->data->lib.load()) {
-      auto new_lib = std::make_shared<Library>(path);
-      if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
-        std::shared_ptr<Library> expected = nullptr;
-        data->data->lib.compare_exchange_strong(expected, new_lib);
-      }
+    std::unique_lock<std::shared_mutex> lock(data->data->lock);
+    if (data->data->lib) {
+      g_free(mount_path);
+      return;
     }
-
-    g_free(mount_path);
+    auto new_lib = std::make_shared<Library>(path);
+    if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
+      data->data->lib = new_lib;
+      std::cout << "creating lib successfully" << std::endl;
+    }
   }
 }
 
@@ -280,7 +296,7 @@ void TestAudio(Data *data) {
   deviceConfig.playback.channels = OUT_CHANNEL_COUNT;
   deviceConfig.sampleRate = SAMPLE_RATE;
   deviceConfig.dataCallback = data_callback;
-  deviceConfig.pUserData = &data;
+  deviceConfig.pUserData = data;
 
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
