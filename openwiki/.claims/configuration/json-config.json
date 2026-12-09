@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0a752be8d23b4b29f12e7142d381a1029e9e81378527a6054685648a88808114",
+  "claims": [
+    {
+      "id": "claim_f8f3379035c642d8ba5259866e988963",
+      "statement": "Show configs require a string name and a songs array of relative song paths.",
+      "evidence": [
+        {
+          "resource": "repo://test.show.json",
+          "version": "repo-file-v1:sha256:83eca5cd88a7cf24823559b6dbd67103a26cd9179a28b52c4be02de1ac5aa144"
+        }
+      ]
+    },
+    {
+      "id": "claim_eeb0be4b4f444edf841cc605b676fd4b",
+      "statement": "All JSON paths are relative; shows must be top-level *.show.json files.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:1ae338a7ebefb6e40b306d517b8054f72fd5c48c1aae5d861bf42b3e76163e00"
+        }
+      ]
+    },
+    {
+      "id": "claim_97fa85d19a2b48e4a01640e0bb9d701d",
+      "statement": "Track configs require path, an optional numeric volume defaulting to 1.0, and a routing array whose per-channel output indices are in range (< OUT_CHANNEL_COUNT).",
+      "evidence": [
+        {
+          "resource": "repo://Track.cpp#L1-L90",
+          "version": "repo-lines-v1:sha256:2e25538e6975f86d88cce4e7572260d9859079fa231d7b5918a10b74c2b14743:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ZjFjODcyYTk3NTQyM2ExYTRjYzMyNTJjNWYzNTU5ODk5MDdjZDA3NDRlZWU3NTgyZThmM2EwOTgyM2E0YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZmQwOWExYTE4ZDM3OTkwNWVjODY5ZjE3Yjc1YzA2MGM3OTM3MzczOWQ0MzVlYWZkOTViZjQ4ZTkyODc4YmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3OGYyYzZhZTk3NWI2ZDk3ZTdlOTJiZTg4MTM5YzZjMmIyNmExZTE3OGVmMDMyYjNjYjEwMjM4ZDdmZmRkNGMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}

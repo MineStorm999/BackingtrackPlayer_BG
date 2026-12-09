@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:036909d553bb871547807a134f0128b4fd360ec950ac9428c672e760d29a57b0",
+  "claims": [
+    {
+      "id": "claim_6353d62ed9a24e96a47c3bcfd99b3416",
+      "statement": "CMake builds BTP_Backend from main.cpp and the Track/Song/Show/Library/Backend sources, fetching Eigen 5.0.1 and requiring udisks2 via PkgConfig, with -O3 + -mavx2 (x86) or -mcpu=cortex-a76 (aarch64).",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt",
+          "version": "repo-file-v1:sha256:51f6b70bc986e3b5cddb361494472c1b612138c3db41e32389dd20fcce5e8cde"
+        }
+      ]
+    },
+    {
+      "id": "claim_336e1f3fe83e442ba88df45d3e12c612",
+      "statement": "All JSON paths in show and song configs must be relative; shows live at the root with .show.json extension.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:1ae338a7ebefb6e40b306d517b8054f72fd5c48c1aae5d861bf42b3e76163e00"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-09T16:17:25.564Z"
+  }
+}
