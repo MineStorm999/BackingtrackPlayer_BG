@@ -12,7 +12,7 @@
  */
 class Track {
 public:
-  Track(nlohmann::json &data);
+  Track(const std::string &dir, nlohmann::json &data);
 
   ~Track();
 
@@ -31,7 +31,7 @@ private:
   void _Uninit();
 
 public:
-  bool Ready();
+  bool Valid();
 
   ma_uint32 GetChannelCount();
 

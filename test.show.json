@@ -1,0 +1,7 @@
+{
+    "name": "Test",
+    "songs": [
+        "SampleMedia/2.song.json",
+        "SampleMedia/Test.song.json"
+    ]
+}

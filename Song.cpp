@@ -1,21 +1,39 @@
 #include "Song.h"
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 
-Song::Song(nlohmann::json &config) {
-  FromFile(config);
-  m_playing = true;
+Song::Song(const std::string &dir, const std::string &path) {
+  m_dir = dir;
+  std::string npath = m_dir + path;
+  printf("Path %s\n", npath.c_str());
+  std::ifstream f(npath); // validate file
+  if (!f.is_open()) {
+    return;
+  }
+
+  nlohmann::json config = nlohmann::json::parse(f); // parse and validate json
+  if (config.is_null()) {
+    return;
+  }
+
+  if (!_FromJSON(config)) { // load from json
+    return;
+  }
+
+  m_ready = true;
+  // m_playing = true;
 }
-void Song::FromFile(nlohmann::json &config) {
+bool Song::_FromJSON(nlohmann::json &config) {
   if (config.is_null()) { // config missing
     printf("ERROR config missing\n");
-    return;
+    return false;
   }
 
   nlohmann::json &tracksJS = config["tracks"];
   if (!tracksJS.is_array()) { // files missing
     printf("ERROR files missing\n");
-    return;
+    return false;
   }
 
   tracks.clear();
@@ -23,20 +41,26 @@ void Song::FromFile(nlohmann::json &config) {
   // int i = 0;
   for (nlohmann::json &f : tracksJS) {
     for (int i = 0; i < 1; i++) {
-      tracks.push_back(std::make_shared<Track>(f));
-      if (!tracks.back()->Ready()) {
+      tracks.push_back(std::make_shared<Track>(m_dir, f));
+      if (!tracks.back()->Valid()) {
         printf("Warning file setup failed/not routed, removing\n");
         tracks.pop_back();
       }
     }
   }
   tracks.shrink_to_fit();
+  if (tracks.empty()) {
+    printf("Song hasn't got any tracks\n");
+    return false;
+  }
+  return true;
 }
 
 ma_uint64 Song::GetProgressInPCMFrames() { return m_sampleProgress; }
 
 void Song::Play() {
   m_playing = true;
+  m_finished = false;
   StartFade(1.0, 4800, false, false);
   printf("Play\n");
 }
@@ -82,6 +106,7 @@ float Song::GetVolumeForNextSample() {
   return m_volume;
 }
 bool Song::Playing() { return m_playing; }
+
 bool Song::MustReverse() {
   if (m_mustReverse) {
     m_mustReverse = false;
@@ -101,4 +126,54 @@ void Song::ReverseTracks() {
     }
   }
   printf("Reverse");
-};
+}
+
+bool Song::Valid() { return m_ready; }
+void Song::_Invalidate() { m_ready = false; };
+
+void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
+                          ma_uint64 count) {
+  if (!Valid()) {
+    return;
+  }
+
+  if (!Playing()) {
+    return;
+  }
+
+  if (MustReverse()) {
+    ReverseTracks();
+  }
+  bool tracksValid = false;  // remains false, if all tracks are invalid
+  bool tracksStopped = true; // remains true when all tracks are stopped
+
+  for (std::shared_ptr<Track> t : tracks) {
+    if (!t->Valid()) { // track not ready
+      continue;
+    }
+    tracksValid = true;
+
+    if (!t->Playing()) { // track not playing
+      continue;
+    }
+
+    tracksStopped = false;
+    t->ReadPCMFramesAndMixToOutput(outMat, count); // mix track to out
+  }
+  if (!tracksValid) {
+    _Invalidate();
+  }
+  if (tracksStopped) {
+    m_playing = false;
+    m_finished = true;
+  }
+
+  if (!m_shouldFade) {
+    return;
+  }
+  for (int i = 0; i < count; i++) {
+    // volumeVec[i] = song->GetVolumeForNextSample();
+    outMat.col(i) *= std::pow(GetVolumeForNextSample(), 2);
+  }
+}
+bool Song::Finished() { return m_finished; }

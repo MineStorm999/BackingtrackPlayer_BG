@@ -1,8 +1,10 @@
 #include "Track.h"
 
 #include "defines.h"
+#include <cstdio>
+#include <cstring>
 
-Track::Track(nlohmann::json &data) {
+Track::Track(const std::string &dir, nlohmann::json &data) {
   if (data.is_null()) {
     printf("ERROR data is null\n");
     return;
@@ -12,7 +14,7 @@ Track::Track(nlohmann::json &data) {
     printf("ERROR path is empty\n");
     return;
   }
-  std::string path = data["path"]; // retrieve json data
+  std::string path = dir + std::string(data["path"]); // retrieve json data
 
   if (!data["volume"].is_number()) {
     printf("ERROR volume is empty, defaulting to 1.0f\n");
@@ -85,7 +87,7 @@ void Track::_Uninit() {
   m_ready = false;
   m_routingMatrix.clear();
 }
-bool Track::Ready() { return m_ready; }
+bool Track::Valid() { return m_ready; }
 ma_uint32 Track::GetChannelCount() {
   if (!m_ready) {
     return 0;
@@ -118,28 +120,33 @@ void Track::Play(bool fromBeginning) {
 ma_uint64
 Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
                                    ma_uint64 count) {
-
   if (!m_playing ||
       !m_ready) { // return early, if paused (or not initialized right)
+                  // TODO Consider removing redundant check
     return 0;
   }
 
   m_tempBuffer.resize(
       std::max((ma_uint64)m_tempBuffer.size(),
                count * GetChannelCount())); // resize read buffer to frame count
+  ma_result result;                         // init vars
 
-  ma_result result; // init vars
-
-  // auto &t = dstMat;
+  // auto &t = dstMat;s
   ma_uint64 read = 0;
-  result =
-      ma_decoder_read_pcm_frames(&m_decoder, m_tempBuffer.data(), count, &read);
+  m_ready &= ma_decoder_read_pcm_frames(&m_decoder, m_tempBuffer.data(), count,
+                                        &read) == MA_SUCCESS;
 
   Eigen::Map<Eigen::MatrixXf> inMat(m_tempBuffer.data(), GetChannelCount(),
-                                    read); // create matrix
+                                    count); // create matrix
+  if (read != count) {
+    // printf("Not Equal!!!");
 
+    memset(m_tempBuffer.data() + (read * GetChannelCount()), 0,
+           ((count - read) * GetChannelCount()) * sizeof(float));
+  }
   inMat *= m_volume;
   for (int in = 0; in < m_routingMatrix.size(); in++) {
+
     for (ma_uint32 out : m_routingMatrix[in]) {
       outMat.row(out) += inMat.row(in);
     }

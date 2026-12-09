@@ -1,7 +1,8 @@
 {
+    "name": "Test Song",
     "tracks": [
         {
-            "path": "SampleMedia/ShakeItRap_CH05 Click.wav",
+            "path": "Tracks/ShakeItRap_CH05 Click.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -25,7 +26,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_Alt Sax.wav",
+            "path": "Tracks/ShakeItRap_Alt Sax.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -49,7 +50,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_CH02 Drums.wav",
+            "path": "Tracks/ShakeItRap_CH02 Drums.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -73,7 +74,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_CH03 Bass.wav",
+            "path": "Tracks/ShakeItRap_CH03 Bass.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -97,7 +98,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_CH04_ FX.wav",
+            "path": "Tracks/ShakeItRap_CH04_ FX.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -121,7 +122,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_CH05 Click.wav",
+            "path": "Tracks/ShakeItRap_CH05 Click.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -145,7 +146,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_melo.wav",
+            "path": "Tracks/ShakeItRap_melo.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -169,7 +170,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_TRP 1.wav",
+            "path": "Tracks/ShakeItRap_TRP 1.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -193,7 +194,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_Trombone.wav",
+            "path": "Tracks/ShakeItRap_Trombone.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -217,7 +218,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_Sopran Sax.wav",
+            "path": "Tracks/ShakeItRap_Sopran Sax.wav",
             "volume": 0.01,
             "routing": [
                 [
@@ -241,7 +242,7 @@
             ]
         },
         {
-            "path": "SampleMedia/ShakeItRap_Shake-it-refrain-neu-trp1_1.wav",
+            "path": "Tracks/ShakeItRap_Shake-it-refrain-neu-trp1_1.wav",
             "volume": 0.01,
             "routing": [
                 [
