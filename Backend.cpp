@@ -3,6 +3,8 @@
 #include <chrono>
 #include <iostream>
 #include <mutex>
+#include <shared_mutex>
+#include <string>
 #include <thread>
 #include <udisks/udisks.h>
 
@@ -95,7 +97,7 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       g_free(mount_path);
       return;
     }
-    auto new_lib = std::make_shared<Library>(path);
+    auto new_lib = std::make_shared<Library>(path, device);
     if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
       data->data->lib = new_lib;
       std::cout << "creating lib successfully" << std::endl;
@@ -106,11 +108,19 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
 // Callback: Wird aufgerufen, wenn ein Gerät entfernt wird
 static void on_object_removed(GDBusObjectManager *manager, GDBusObject *object,
                               gpointer user_data) {
+  UData *data = (UData *)user_data;
   UDisksObject *udisks_obj = UDISKS_OBJECT(object);
   UDisksBlock *block = udisks_object_peek_block(udisks_obj);
 
   if (block) {
     std::cout << "[ENTFERNT] Gerät: " << udisks_block_get_device(block) << "\n";
+    const gchar *device = udisks_block_get_device(block);
+    std::unique_lock<std::shared_mutex> lock(data->data->lock);
+    if (data->data->lib) {
+      if (data->data->lib->GetDevice() == std::string(device)) {
+        data->data->lib = nullptr;
+      }
+    }
   }
 }
 
@@ -183,8 +193,9 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
   }
 }
 void Backend::AudioLoop(Data *data) {
+  device
 
-  ma_result result;
+      ma_result result;
   ma_decoder decoder;
   ma_device_config deviceConfig;
   ma_device device;
@@ -244,6 +255,7 @@ void Backend::AudioLoop(Data *data) {
   }
   ma_device_uninit(&device);
 }
+
 void Backend::DiscLoop() {
 
   Data *data = new Data();

@@ -3,7 +3,7 @@
 #include <iostream>
 #include <memory>
 
-Library::Library(const std::string &path) {
+Library::Library(const std::string &path, std::string device) {
   // non recursive traversal
   try {
     for (const auto &entry : std::filesystem::directory_iterator(path)) {
@@ -19,6 +19,7 @@ Library::Library(const std::string &path) {
         if (show->Valid()) {
           m_show = show;
           std::cout << "Found Show" << show->GetName() << "\n";
+          m_device = device;
           break;
         }
       }
@@ -29,3 +30,4 @@ Library::Library(const std::string &path) {
 }
 
 std::shared_ptr<Show> Library::GetShow() { return m_show.load(); }
+std::string Library::GetDevice() { return m_device; };
