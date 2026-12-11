@@ -1,6 +1,7 @@
 #include "Track.h"
 
 #include "defines.h"
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 
@@ -134,8 +135,16 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
 
   // auto &t = dstMat;s
   ma_uint64 read = 0;
+
+  const auto readStart = std::chrono::steady_clock::now();
   m_ready &= ma_decoder_read_pcm_frames(&m_decoder, m_tempBuffer.data(), count,
                                         &read) == MA_SUCCESS;
+  const auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - readStart);
+  if (readDuration > std::chrono::milliseconds(10)) {
+    printf("took too long: %lld ms\n",
+           (long long)readDuration.count());
+  }
 
   Eigen::Map<Eigen::MatrixXf> inMat(m_tempBuffer.data(), GetChannelCount(),
                                     count); // create matrix
