@@ -139,11 +139,12 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
   const auto readStart = std::chrono::steady_clock::now();
   m_ready &= ma_decoder_read_pcm_frames(&m_decoder, m_tempBuffer.data(), count,
                                         &read) == MA_SUCCESS;
-  const auto readDuration = std::chrono::duration_cast<std::chrono::milliseconds>(
-      std::chrono::steady_clock::now() - readStart);
-  if (readDuration > std::chrono::milliseconds(10)) {
-    printf("took too long: %lld ms\n",
-           (long long)readDuration.count());
+  const auto readDuration =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now() - readStart);
+  if (readDuration > std::chrono::milliseconds(25)) {
+    printf("read took too long: %lld ms, at %lld\n",
+           (long long)readDuration.count(), (long long)GetPos());
   }
 
   Eigen::Map<Eigen::MatrixXf> inMat(m_tempBuffer.data(), GetChannelCount(),
