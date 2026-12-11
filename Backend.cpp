@@ -331,6 +331,7 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
   deviceConfig.playback.format = ma_format_f32;
   deviceConfig.playback.channels = OUT_CHANNEL_COUNT;
   deviceConfig.sampleRate = SAMPLE_RATE;
+  deviceConfig.periodSizeInFrames = SAMPLE_RATE / 100;
   deviceConfig.dataCallback =
       &Backend::data_callback; // could be completely wrong
   deviceConfig.pUserData = data;
