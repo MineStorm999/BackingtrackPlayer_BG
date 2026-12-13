@@ -73,19 +73,27 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       mount_path = g_strdup(existing[0]);
     } else {
       GError *error = nullptr;
-      // NULL options = mount defaults (a proper a{sv} needs a builder:
-      // g_variant_builder_init + add("{sv}", ...) + end)
-      if (udisks_filesystem_call_mount_sync(fs, nullptr, &mount_path, nullptr,
+      // Mount options as a{sv}: key "options" (type 's') carries the raw
+      // mount(8) options string -> "ro" for read-only.
+      GVariantBuilder opt_builder;
+      g_variant_builder_init(&opt_builder, G_VARIANT_TYPE("a{sv}"));
+      g_variant_builder_add(&opt_builder, "{sv}", "options",
+                            g_variant_new_string("ro"));
+      GVariant *options = g_variant_builder_end(&opt_builder);
+
+      if (udisks_filesystem_call_mount_sync(fs, options, &mount_path, nullptr,
                                             &error) &&
           mount_path) {
-        std::cout << "[MOUNTED] " << mount_path << "\n";
+        std::cout << "[MOUNTED ro] " << mount_path << "\n";
       } else {
         std::cerr << "Mount-Fehler: " << (error ? error->message : "unbekannt")
                   << "\n";
         if (error)
           g_error_free(error);
+        g_variant_unref(options);
         return;
       }
+      g_variant_unref(options);
     }
 
     auto path = std::string(mount_path);
