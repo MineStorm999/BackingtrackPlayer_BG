@@ -1,5 +1,6 @@
 #include "Backend.h"
 #include "defines.h"
+#include "miniaudio.h"
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
@@ -72,8 +73,9 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       mount_path = g_strdup(existing[0]);
     } else {
       GError *error = nullptr;
-      GVariant *options = g_variant_new("a{sv}", g_variant_new_string("ro"));
-      if (udisks_filesystem_call_mount_sync(fs, options, &mount_path, nullptr,
+      // NULL options = mount defaults (a proper a{sv} needs a builder:
+      // g_variant_builder_init + add("{sv}", ...) + end)
+      if (udisks_filesystem_call_mount_sync(fs, nullptr, &mount_path, nullptr,
                                             &error) &&
           mount_path) {
         std::cout << "[MOUNTED] " << mount_path << "\n";
@@ -82,10 +84,8 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
                   << "\n";
         if (error)
           g_error_free(error);
-        g_variant_unref(options);
         return;
       }
-      g_variant_unref(options);
     }
 
     auto path = std::string(mount_path);
@@ -215,7 +215,7 @@ bool Backend::Playing() {
   if (!m_data->data) {
     return false;
   }
-  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
   if (!m_data->data->lib) {
     return false;
   }
@@ -237,7 +237,7 @@ std::string Backend::GetSongName(bool withShow) {
   if (!m_data->data) {
     return "";
   }
-  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
   if (!m_data->data->lib) {
     return "";
   }
@@ -272,7 +272,16 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
         lib->GetShow(); // load atomic shared ptr now it cant get deleted
 
     if (!show) {
-      return;
+      lock.unlock();
+      {
+        std::unique_lock<std::shared_mutex> lock(data->lock);
+        if (!lib->GetShow()) {
+          return;
+        }
+      }
+
+      lock.lock();
+      show = lib->GetShow();
     }
     if (!show->Valid()) {
       return;
@@ -300,6 +309,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
                                        frameCount);
 
     song->MixTracksToOut(dstMat, frameCount);
+    data->requests += frameCount;
     /*
         for (int i = 0; i < frameCount; i++) {
           dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
@@ -335,7 +345,6 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
   deviceConfig.dataCallback =
       &Backend::data_callback; // could be completely wrong
   deviceConfig.pUserData = data;
-
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
     return;
@@ -347,6 +356,9 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
     return;
   }
   int state = 0;
+  loader = new std::thread([data]() {
+    data->requests.wait(0); // wait until request arrive
+  });
   while (true) {
     /*printf("Press Enter to quit...\n");
     getchar();
@@ -418,3 +430,20 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
 }
 
 void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
+void Backend::_BufferPCMFrames(ma_uint32 count) {
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  if (!m_data->data->lib) {
+    return;
+  }
+  auto show = m_data->data->lib->GetShow();
+  if (!show) {
+    return;
+  }
+  show->Play();
+}
