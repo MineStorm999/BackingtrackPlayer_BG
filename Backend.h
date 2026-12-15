@@ -9,7 +9,8 @@
 #include <udisks/udisks.h>
 
 struct Data {
-  std::shared_mutex lock{};
+  // std::shared_mutex lock{}; // using atomics, locking only important for
+  // seekframe, stop and in the future multiple sticks // TODO Implement
   std::atomic<std::shared_ptr<Library>> lib{nullptr};
   std::atomic<int> requests;
 };
