@@ -207,10 +207,11 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
     return 0;
   }
 
-  m_tempBuffer.resize(
+  /*m_tempBuffer.resize(
       std::max((ma_uint64)m_tempBuffer.size(),
-               count * GetChannelCount())); // resize read buffer to frame count
-  ma_result result;                         // init vars
+               count * GetChannelCount())); // resize read buffer to frame
+     count*/
+  ma_result result; // init vars
 
   // auto &t = dstMat;s
   ma_uint64 read = 0;

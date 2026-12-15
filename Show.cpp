@@ -52,6 +52,7 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
   if (!Valid()) { // invalid
     return nullptr;
   }
+  std::shared_ptr<Song> song = m_currentSong;
 
   if (m_currentSongID != m_songID && force) { // song changed
     int songID = m_songID;
@@ -59,12 +60,11 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
       m_currentSongID = songID;
       m_currentSong = nullptr;
     } else {
-      songID = m_currentSongID;
-      m_songID = songID;
+      m_songID.store(m_currentSongID);
     }
   }
 
-  if (!m_currentSong && force) {
+  if (!song && force) {
     std::string path =
         (m_dir +
          m_songs[m_currentSongID]); // determine name and dir for the song
@@ -74,17 +74,17 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
 
     // std::this_thread::sleep_for(
     //    std::chrono::milliseconds(1000));
-    if (m_currentSong) {
-      // m_currentSong->Pause(true);
+    if (song) {
+      song->Pause(true);
     }
   }
-  if (!m_currentSong) {
+  if (!song) {
     return nullptr;
   }
-  if (!m_currentSong->Valid()) {
+  if (!song->Valid()) {
     return nullptr;
   }
-  return m_currentSong;
+  return song;
 }
 
 // move to next song
@@ -103,15 +103,17 @@ void Show::Prev() {
   }
 }
 void Show::Play() {
-  if (m_currentSong) {
-    m_currentSong->Play();
+  std::shared_ptr<Song> song = m_currentSong;
+  if (song) {
+    song->Play();
   }
 };
 
 // check if show is valid
 void Show::Pause() {
-  if (m_currentSong) {
-    m_currentSong->Pause();
+  std::shared_ptr<Song> song = m_currentSong;
+  if (song) {
+    song->Pause();
   };
 }
 bool Show::Valid() { return m_ready; }

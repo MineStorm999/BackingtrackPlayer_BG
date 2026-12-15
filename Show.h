@@ -9,7 +9,7 @@ public:
   Show(const std::string &dir, const std::string &path);
 
   // only use force, when using unique lock!!!
-  const std::shared_ptr<Song> GetSong(bool force = false);
+  const std::shared_ptr<Song> GetSong(bool force = true);
   void Next();
   void Prev();
   void Play();
@@ -34,7 +34,7 @@ public:
 
 private:
   std::string m_dir{};
-  std::shared_ptr<Song> m_currentSong;
+  std::atomic<std::shared_ptr<Song>> m_currentSong;
   std::atomic<bool> m_ready{false};
   std::string m_name{""};
   std::vector<std::string> m_songs;

@@ -1,4 +1,5 @@
 #include "Song.h"
+#include "defines.h"
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
@@ -21,6 +22,9 @@ Song::Song(const std::string &dir, const std::string &path) {
     return;
   }
 
+  for (auto &t : m_tracks) {
+    t->_BufferPCMFrames(SAMPLE_PREBUFFER);
+  }
   m_ready = true;
   // m_playing = true;
 }
@@ -43,23 +47,24 @@ bool Song::_FromJSON(nlohmann::json &config) {
     return false;
   }
 
-  tracks.clear();
-  tracks.reserve(tracksJS.size()); // Testing
+  m_tracks.clear();
+  m_tracks.reserve(tracksJS.size()); // Testing
   // int i = 0;
   for (nlohmann::json &f : tracksJS) {
     for (int i = 0; i < 1; i++) {
-      tracks.push_back(std::make_shared<Track>(m_dir, f));
-      if (!tracks.back()->Valid()) {
+      m_tracks.push_back(std::make_shared<Track>(m_dir, f));
+      if (!m_tracks.back()->Valid()) {
         printf("Warning file setup failed/not routed, removing\n");
-        tracks.pop_back();
+        m_tracks.pop_back();
       }
     }
   }
-  tracks.shrink_to_fit();
-  if (tracks.empty()) {
-    printf("Song hasn't got any tracks\n");
+  m_tracks.shrink_to_fit();
+  if (m_tracks.empty()) {
+    printf("Song hasn't got any m_tracks\n");
     return false;
   }
+
   return true;
 }
 
@@ -123,7 +128,7 @@ bool Song::MustReverse() {
 }
 void Song::ReverseTracks() {
 
-  for (std::shared_ptr<Track> track : tracks) {
+  for (std::shared_ptr<Track> track : m_tracks) {
     if (!track) {
       continue;
     }
@@ -151,11 +156,11 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
   if (MustReverse()) {
     ReverseTracks();
   }
-  bool tracksValid = false;  // remains false, if all tracks are invalid
-  bool tracksStopped = true; // remains true when all tracks are stopped
+  bool tracksValid = false;  // remains false, if all m_tracks are invalid
+  bool tracksStopped = true; // remains true when all m_tracks are stopped
 
   int i = 0;
-  for (const std::shared_ptr<Track> &t : tracks) {
+  for (const std::shared_ptr<Track> &t : m_tracks) {
     if (!t->Valid()) { // track not ready
       continue;
     }
@@ -189,14 +194,14 @@ bool Song::Finished() { return m_finished; }
 std::string Song::GetName() { return m_name; }
 
 void Song::_BufferPCMFrames(ma_uint32 count) {
-  for (std::shared_ptr<Track> t : tracks) {
+  for (std::shared_ptr<Track> t : m_tracks) {
     if (!t->Valid()) { // track not ready
       continue;
     }
-
-    if (!t->Playing()) { // track not playing
-      continue;
-    }
+    /*
+        if (!t->Playing()) { // track not playing
+          continue;
+        }*/
 
     t->_BufferPCMFrames(count);
   }

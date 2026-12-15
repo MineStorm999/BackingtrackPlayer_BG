@@ -17,7 +17,7 @@ Library::Library(const std::string &path, std::string device) {
         // non recursive!!!
         std::shared_ptr<Show> show = std::make_shared<Show>(path, name);
         if (show->Valid()) {
-          m_show = show;
+          m_show.store(show);
           std::cout << "Found Show" << show->GetName() << "\n";
           m_device = device;
           break;
