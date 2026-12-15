@@ -1,7 +1,6 @@
 {
     "name": "BrassGazz",
     "songs": [
-        "SampleMedia/Test.song.json",
-        "Avicii/Avicii.song.json"
+        "SampleMedia/Test.song.json"
     ]
 }
