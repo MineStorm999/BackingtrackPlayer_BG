@@ -36,6 +36,8 @@ public:
 
   std::string GetName();
 
+  void _BufferPCMFrames(ma_uint32 count);
+
 private:
   std::atomic<bool> m_ready{false};
   std::string m_dir{};

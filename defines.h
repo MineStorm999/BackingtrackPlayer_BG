@@ -1,5 +1,14 @@
+#pragma once
+
 #ifndef SAMPLE_RATE
 #define SAMPLE_RATE 48000
+#endif
+#ifndef SAMPLE_PREBUFFER
+#define SAMPLE_PREBUFFER SAMPLE_RATE * 10
+#endif
+
+#ifndef FRAME_COUNT
+#define FRAME_COUNT SAMPLE_RATE / 10
 #endif
 
 #ifndef INTERNAL_LIB_PATH

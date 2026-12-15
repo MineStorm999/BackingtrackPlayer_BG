@@ -1,3 +1,4 @@
+#pragma once
 #include "Song.h"
 #include <atomic>
 #include <memory>
@@ -7,7 +8,8 @@ class Show {
 public:
   Show(const std::string &dir, const std::string &path);
 
-  const std::shared_ptr<Song> GetSong();
+  // only use force, when using unique lock!!!
+  const std::shared_ptr<Song> GetSong(bool force = false);
   void Next();
   void Prev();
   void Play();
@@ -27,6 +29,8 @@ public:
   private:
     Show *m_show;
   };
+
+  void _BufferPCMFrames(ma_uint32 count);
 
 private:
   std::string m_dir{};

@@ -2,6 +2,7 @@
 #include "Eigen/Core"
 #include "json.hpp"
 #include "miniaudio.h"
+#include <atomic>
 #include <vector>
 
 #define TEMP_BUFFER_SIZE 4096
@@ -30,6 +31,14 @@ private:
 
   void _Uninit();
 
+  ma_pcm_rb _m_buffer;
+
+  // returns actually read frames
+  ma_uint64 ReadPCMFramesToTemp(ma_uint64 count);
+
+  // requested pcm frames to buffer
+  std::atomic<int> requestedPCMFrames;
+
 public:
   bool Valid();
 
@@ -39,12 +48,15 @@ public:
   void Seek(ma_uint64 pos);
 
   // get progress in pcm frames
-  ma_uint64 GetPos();
+  ma_uint64 GetPos(); // TODO
 
   // is playing?
   bool Playing();
 
   bool NeedsProcessing();
+
+  // returns the remaining frames
+  ma_uint64 _BufferPCMFrames(ma_uint64 count);
 
   // pause playback
   void Pause();

@@ -154,7 +154,8 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
   bool tracksValid = false;  // remains false, if all tracks are invalid
   bool tracksStopped = true; // remains true when all tracks are stopped
 
-  for (std::shared_ptr<Track> t : tracks) {
+  int i = 0;
+  for (const std::shared_ptr<Track> &t : tracks) {
     if (!t->Valid()) { // track not ready
       continue;
     }
@@ -163,7 +164,7 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
     if (!t->Playing()) { // track not playing
       continue;
     }
-
+    i++;
     tracksStopped = false;
     t->ReadPCMFramesAndMixToOutput(outMat, count); // mix track to out
   }
@@ -183,5 +184,20 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
     outMat.col(i) *= std::pow(GetVolumeForNextSample(), 2);
   }
 }
+
 bool Song::Finished() { return m_finished; }
-std::string Song::GetName() { return m_name; };
+std::string Song::GetName() { return m_name; }
+
+void Song::_BufferPCMFrames(ma_uint32 count) {
+  for (std::shared_ptr<Track> t : tracks) {
+    if (!t->Valid()) { // track not ready
+      continue;
+    }
+
+    if (!t->Playing()) { // track not playing
+      continue;
+    }
+
+    t->_BufferPCMFrames(count);
+  }
+};

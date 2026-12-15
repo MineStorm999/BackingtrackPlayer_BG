@@ -1,30 +1,10 @@
-- [x] audio backend
-    - mabybe add more optimisation
+- Decoder Thread
+    - atomic int requested
+    - ptr to audio data
+        - can read current show and invoke BufferPCMFrames (requested)
 
-- [x] controls
-    - [x] start
-    - [x] stop
-    - [x] revert
-    - [x] fade out to prevent clipping
+- Track edits
+    - BufferPCMFrames(num)
+        - buffers the all requested frames (num x FRAME_COUNT) into ringbuffer with ma_decoder
+    - ringbuffer
 
-- [x] show structure
-    - [x] show
-    - [x] songs
-    - [x] tracks
-
-- [] usbstick detection
-    - [] handle removal 
-        - [] fade out
-        - [] remove shows
-        - [] remove songs
-    - [] handle insert
-```
-    // only one show at time
-        - [] add shows
-        - [] async sync to internal storage
-            - [] auto sync
-            - [] parallel playpack
-    - [] lock free & thread safe song list
-        - [] for now just thread safe
-```
-    

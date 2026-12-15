@@ -1,10 +1,13 @@
 #include "Backend.h"
+#include "Library.h"
+#include "Show.h"
 #include "defines.h"
 #include "miniaudio.h"
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <string>
@@ -224,11 +227,12 @@ bool Backend::Playing() {
     return false;
   }
   std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return false;
   }
 
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return false;
   }
@@ -258,7 +262,7 @@ std::string Backend::GetSongName(bool withShow) {
   if (!song) {
     return "";
   }
-  return (withShow ? show->GetName() + "/" : "") + show->GetSong()->GetName();
+  return (withShow ? show->GetName() + "/" : "") + song->GetName();
 }
 
 void Backend::data_callback(ma_device *pDevice, void *pOutput,
@@ -280,25 +284,26 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
         lib->GetShow(); // load atomic shared ptr now it cant get deleted
 
     if (!show) {
-      lock.unlock();
-      {
-        std::unique_lock<std::shared_mutex> lock(data->lock);
-        if (!lib->GetShow()) {
-          return;
-        }
-      }
-
-      lock.lock();
-      show = lib->GetShow();
+      return;
     }
     if (!show->Valid()) {
       return;
     }
     std::shared_ptr<Song> song = show->GetSong();
     if (!song) {
-      printf("Gone\n");
-      show->Prev();
-      return;
+      lock.unlock();
+      {
+        std::unique_lock<std::shared_mutex> lock(data->lock);
+        if (!show->GetSong(true)) {
+
+          printf("Gone\n");
+          show->Prev();
+          return;
+        }
+      }
+      data->requests += SAMPLE_PREBUFFER;
+      lock.lock();
+      song = show->GetSong();
     }
     if (!song->Valid()) {
       printf("Invalid\n");
@@ -318,6 +323,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
 
     song->MixTracksToOut(dstMat, frameCount);
     data->requests += frameCount;
+    data->requests.notify_all();
     /*
         for (int i = 0; i < frameCount; i++) {
           dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
@@ -364,8 +370,19 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
     return;
   }
   int state = 0;
-  loader = new std::thread([data]() {
-    data->requests.wait(0); // wait until request arrive
+
+  auto b = this;
+  std::atomic<bool> can_run(true);
+  loader = new std::thread([&data, &b, &can_run]() {
+    while (can_run) {
+      ma_uint32 req = data->requests.load();
+      if (req == 0) {
+        data->requests.wait(0); // wait until request arrive
+        req = data->requests.load();
+      }
+      b->_BufferPCMFrames(req);
+      data->requests -= req;
+    }
   });
   while (true) {
     /*printf("Press Enter to quit...\n");
@@ -386,6 +403,8 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
     }*/
     idleFunc(this);
   }
+  can_run = false;
+  loader->join();
   ma_device_uninit(&device);
 }
 
@@ -453,5 +472,5 @@ void Backend::_BufferPCMFrames(ma_uint32 count) {
   if (!show) {
     return;
   }
-  show->Play();
+  show->_BufferPCMFrames(count);
 }

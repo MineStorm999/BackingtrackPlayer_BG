@@ -2,6 +2,7 @@
 
 #include "defines.h"
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 
@@ -79,6 +80,13 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
   printf("Successfully created Decoder for %s\n", path.c_str());
   m_ready = true;
   m_playing = true;
+
+  if (ma_pcm_rb_init(ma_format_f32, GetChannelCount(), SAMPLE_PREBUFFER,
+                     nullptr, nullptr, &_m_buffer) != MA_SUCCESS) {
+    m_ready = false;
+    return;
+  }
+  m_tempBuffer.resize(FRAME_COUNT * GetChannelCount());
 }
 Track::~Track() { _Uninit(); }
 void Track::_Uninit() {
@@ -89,6 +97,77 @@ void Track::_Uninit() {
   m_ready = false;
   m_routingMatrix.clear();
 }
+ma_uint64 Track::ReadPCMFramesToTemp(ma_uint64 count) {
+  ma_uint32 remaining = count;
+  ma_uint32 read = 0;
+  m_tempBuffer.resize(
+      std::max((ma_uint64)m_tempBuffer.size(),
+               count * GetChannelCount())); // resize read buffer to frame count
+
+  while (remaining > 0) {
+    ma_uint32 acquired = remaining;
+    void *p = nullptr;
+    if (ma_pcm_rb_acquire_read(&_m_buffer, &acquired, &p) != MA_SUCCESS)
+      break;
+    if (acquired == 0)
+      break; // shouldn't happen while remaining > 0
+    if (p == nullptr)
+      break;
+    memcpy(&m_tempBuffer[read], p,
+           acquired * GetChannelCount() * sizeof(float));
+
+    if (ma_pcm_rb_commit_read(&_m_buffer, acquired) != MA_SUCCESS)
+      break;
+    remaining -= acquired;
+    read += acquired;
+    if (ma_pcm_rb_available_read(&_m_buffer) ==
+        0) { // no remaining frames = should be at end of file
+      break;
+    }
+  }
+
+  if (remaining > 0) { // fill not read with empty data
+    memset(&m_tempBuffer[read], 0,
+           GetChannelCount() * sizeof(float) * remaining);
+  }
+  return read;
+}
+ma_uint64 Track::_BufferPCMFrames(ma_uint64 count) {
+  if (!Valid()) {
+    return false;
+  }
+
+  requestedPCMFrames += count;
+  ma_uint32 remaining = requestedPCMFrames.load();
+  ma_uint32 written = 0;
+
+  while (remaining > 0) {
+    ma_uint32 acquired = remaining;
+    ma_uint64 writtenNow = 0;
+    void *p = nullptr;
+    if (ma_pcm_rb_acquire_write(&_m_buffer, &acquired, &p) != MA_SUCCESS)
+      break;
+    if (acquired == 0)
+      break; // shouldn't happen while remaining > 0
+    if (p == nullptr)
+      break;
+    if (ma_decoder_read_pcm_frames(&m_decoder, p, acquired, &writtenNow) !=
+        MA_SUCCESS) {
+      break;
+    }
+    if (ma_pcm_rb_commit_write(&_m_buffer, writtenNow) != MA_SUCCESS)
+      break;
+    remaining -= writtenNow;
+    written += writtenNow;
+    if (ma_pcm_rb_available_write(&_m_buffer) ==
+        0) { // no remaining frames = should be at end of file
+      break;
+    }
+  }
+  requestedPCMFrames -= written;
+  return remaining;
+}
+
 bool Track::Valid() { return m_ready; }
 ma_uint32 Track::GetChannelCount() {
   if (!m_ready) {
@@ -137,8 +216,7 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
   ma_uint64 read = 0;
 
   const auto readStart = std::chrono::steady_clock::now();
-  m_ready &= ma_decoder_read_pcm_frames(&m_decoder, m_tempBuffer.data(), count,
-                                        &read) == MA_SUCCESS;
+  read = ReadPCMFramesToTemp(count);
   const auto readDuration =
       std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::steady_clock::now() - readStart);
