@@ -1,9 +1,13 @@
 #include "Backend.h"
+#include "Library.h"
+#include "Show.h"
 #include "defines.h"
+#include "miniaudio.h"
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <string>
@@ -72,11 +76,18 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       mount_path = g_strdup(existing[0]);
     } else {
       GError *error = nullptr;
-      GVariant *options = g_variant_new("a{sv}", g_variant_new_string("ro"));
+      // Mount options as a{sv}: key "options" (type 's') carries the raw
+      // mount(8) options string -> "ro" for read-only.
+      GVariantBuilder opt_builder;
+      g_variant_builder_init(&opt_builder, G_VARIANT_TYPE("a{sv}"));
+      g_variant_builder_add(&opt_builder, "{sv}", "options",
+                            g_variant_new_string("ro"));
+      GVariant *options = g_variant_builder_end(&opt_builder);
+
       if (udisks_filesystem_call_mount_sync(fs, options, &mount_path, nullptr,
                                             &error) &&
           mount_path) {
-        std::cout << "[MOUNTED] " << mount_path << "\n";
+        std::cout << "[MOUNTED ro] " << mount_path << "\n";
       } else {
         std::cerr << "Mount-Fehler: " << (error ? error->message : "unbekannt")
                   << "\n";
@@ -104,11 +115,13 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
               << " | Mmake_sharedount: " << path << "\n";
 
     std::cout << "Try creating lib" << std::endl;
-    std::unique_lock<std::shared_mutex> lock(data->data->lock);
-    if (data->data->lib) {
+    // std::unique_lock<std::shared_mutex> lock(data->data->lock);
+    std::shared_ptr<Library> lib = data->data->lib.load();
+    /*if (lib) { // returns early, if lib present, dropped because could
+    potentially get stuck and stick reinsertion wouldnt do much
       g_free(mount_path);
       return;
-    }
+    }*/
     auto new_lib = std::make_shared<Library>(path, device);
     if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
       data->data->lib = new_lib;
@@ -125,15 +138,18 @@ static void on_object_removed(GDBusObjectManager *manager, GDBusObject *object,
   UDisksObject *udisks_obj = UDISKS_OBJECT(object);
   UDisksBlock *block = udisks_object_peek_block(udisks_obj);
 
-  if (block) {
-    std::cout << "[ENTFERNT] Gerät: " << udisks_block_get_device(block) << "\n";
-    const gchar *device = udisks_block_get_device(block);
-    std::unique_lock<std::shared_mutex> lock(data->data->lock);
-    if (data->data->lib) {
-      if (data->data->lib->GetDevice() == std::string(device)) {
-        data->data->lib = nullptr;
-      }
-    }
+  if (!block) {
+    return;
+  }
+  std::cout << "[ENTFERNT] Gerät: " << udisks_block_get_device(block) << "\n";
+  const gchar *device = udisks_block_get_device(block);
+  // std::unique_lock<std::shared_mutex> lock(data->data->lock);
+  std::shared_ptr<Library> lib = data->data->lib.load();
+  if (!lib) {
+    return;
+  }
+  if (lib->GetDevice() == std::string(device)) {
+    data->data->lib = nullptr;
   }
 }
 
@@ -144,11 +160,12 @@ void Backend::Play() {
   if (!m_data->data) {
     return;
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return;
   }
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return;
   }
@@ -162,11 +179,12 @@ void Backend::Pause() {
   if (!m_data->data) {
     return;
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return;
   }
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return;
   }
@@ -180,11 +198,12 @@ void Backend::Next() {
   if (!m_data->data) {
     return;
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return;
   }
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return;
   }
@@ -198,11 +217,12 @@ void Backend::Previous() {
   if (!m_data->data) {
     return;
   }
-  std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return;
   }
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return;
   }
@@ -215,12 +235,13 @@ bool Backend::Playing() {
   if (!m_data->data) {
     return false;
   }
-  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return false;
   }
 
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return false;
   }
@@ -237,12 +258,13 @@ std::string Backend::GetSongName(bool withShow) {
   if (!m_data->data) {
     return "";
   }
-  std::unique_lock<std::shared_mutex> lock(m_data->data->lock);
-  if (!m_data->data->lib) {
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
     return "";
   }
 
-  auto show = m_data->data->lib->GetShow();
+  auto show = lib->GetShow();
   if (!show) {
     return "";
   }
@@ -250,7 +272,7 @@ std::string Backend::GetSongName(bool withShow) {
   if (!song) {
     return "";
   }
-  return (withShow ? show->GetName() + "/" : "") + show->GetSong()->GetName();
+  return (withShow ? show->GetName() + "/" : "") + song->GetName();
 }
 
 void Backend::data_callback(ma_device *pDevice, void *pOutput,
@@ -262,7 +284,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
   if (!data) {
     return;
   }
-  std::shared_lock<std::shared_mutex> lock(data->lock);
+  // std::shared_lock<std::shared_mutex> lock(data->lock);
   {
     std::shared_ptr<Library> lib = ((Data *)pDevice->pUserData)->lib;
     if (!lib) {
@@ -300,6 +322,8 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
                                        frameCount);
 
     song->MixTracksToOut(dstMat, frameCount);
+    data->requests += frameCount;
+    data->requests.notify_all();
     /*
         for (int i = 0; i < frameCount; i++) {
           dstMat.col(i) *= std::pow(song->GetVolumeForNextSample(), 2);
@@ -331,10 +355,10 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
   deviceConfig.playback.format = ma_format_f32;
   deviceConfig.playback.channels = OUT_CHANNEL_COUNT;
   deviceConfig.sampleRate = SAMPLE_RATE;
+  deviceConfig.periodSizeInFrames = SAMPLE_RATE / 10;
   deviceConfig.dataCallback =
       &Backend::data_callback; // could be completely wrong
   deviceConfig.pUserData = data;
-
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
     return;
@@ -346,6 +370,20 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
     return;
   }
   int state = 0;
+
+  auto b = this;
+  std::atomic<bool> can_run(true);
+  loader = new std::thread([&data, &b, &can_run]() {
+    while (can_run) {
+      ma_uint32 req = data->requests.load();
+      if (req == 0) {
+        data->requests.wait(0); // wait until request arrive
+        req = data->requests.load();
+      }
+      b->_BufferPCMFrames(req);
+      data->requests -= req;
+    }
+  });
   while (true) {
     /*printf("Press Enter to quit...\n");
     getchar();
@@ -365,6 +403,8 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
     }*/
     idleFunc(this);
   }
+  can_run = false;
+  loader->join();
   ma_device_uninit(&device);
 }
 
@@ -417,3 +457,21 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
 }
 
 void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
+void Backend::_BufferPCMFrames(ma_uint32 count) {
+  if (!m_data) {
+    return;
+  }
+  if (!m_data->data) {
+    return;
+  }
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
+    return;
+  }
+  auto show = lib->GetShow();
+  if (!show) {
+    return;
+  }
+  show->_BufferPCMFrames(count);
+}

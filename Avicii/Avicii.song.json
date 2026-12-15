@@ -1,0 +1,27 @@
+{
+    "name": "Avicii",
+    "tracks": [
+        {
+            "path": "Tracks/10_Avicii_128bpm_4CH_V.6.wav",
+            "volume": 1,
+            "routing": [
+                [
+                    0,
+                    4
+                ],
+                [
+                    1,
+                    5
+                ],
+                [
+                    2,
+                    6
+                ],
+                [
+                    3,
+                    7
+                ]
+            ]
+        }
+    ]
+}

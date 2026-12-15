@@ -14,8 +14,6 @@ public:
   void Play();
   void Pause(bool stop = false);
 
-  std::vector<std::shared_ptr<Track>> tracks;
-
   void StartFade(float target, ma_uint64 fadeSamples, bool shouldStop,
                  bool shouldReverse);
 
@@ -36,7 +34,10 @@ public:
 
   std::string GetName();
 
+  void _BufferPCMFrames(ma_uint32 count);
+
 private:
+  std::vector<std::shared_ptr<Track>> m_tracks;
   std::atomic<bool> m_ready{false};
   std::string m_dir{};
   std::atomic<ma_uint64> m_sampleProgress; // in pcm frames

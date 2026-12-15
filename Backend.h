@@ -9,8 +9,10 @@
 #include <udisks/udisks.h>
 
 struct Data {
-  std::shared_mutex lock{};
-  std::shared_ptr<Library> lib{nullptr};
+  // std::shared_mutex lock{}; // using atomics, locking only important for
+  // seekframe, stop and in the future multiple sticks // TODO Implement
+  std::atomic<std::shared_ptr<Library>> lib{nullptr};
+  std::atomic<int> requests;
 };
 
 struct UData {
@@ -46,10 +48,14 @@ public:
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   });
 
+  void _BufferPCMFrames(ma_uint32 count);
+
 private:
   void AudioLoop(Data *data, IdleFunc idleFunc);
 
   void DiscLoop(IdleFunc idleFunc);
 
   UData *m_data{nullptr};
+
+  std::thread *loader;
 };

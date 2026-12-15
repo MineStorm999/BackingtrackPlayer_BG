@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrassGazz — Show/Song Creator</title>
+  <link rel="icon" href="image.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img class="logo" src="image.png" alt="BrassGazz logo" />
+      <div>
+        <h1 class="brand-title">BRASS GAZZ</h1>
+        <p class="brand-sub">Show / Song Creator</p>
+      </div>
+    </div>
+    <nav class="tabs" id="main-tabs">
+      <button class="tab" data-tab="settings">Settings</button>
+      <button class="tab active" data-tab="songs">Songs</button>
+      <button class="tab" data-tab="shows">Shows</button>
+    </nav>
+    <div class="root-chip" id="root-chip" title="Configured root path">
+      <span class="root-chip-dot" id="root-chip-dot"></span>
+      <span class="root-chip-text" id="root-chip-text">No root path</span>
+      <button class="root-chip-btn" id="root-chip-btn" title="Set root path">Change</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Settings view -->
+    <section class="view" id="view-settings">
+      <div class="card settings-card">
+        <div class="settings-head">
+          <h2>Root path</h2>
+          <p>All shows and songs are stored under this path. Shows live at the root, songs in <code>&lt;Song_Name&gt;/</code>, tracks in <code>&lt;Song_Name&gt;/Tracks/</code>.</p>
+        </div>
+        <form id="settings-form" class="settings-form">
+          <label for="root-path-input">Root path</label>
+          <div class="settings-row">
+            <input id="root-path-input" type="text" placeholder="/path/to/your/music" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+          <p class="settings-hint" id="settings-status"></p>
+        </form>
+        <div class="settings-aside">
+          <h3>Your library</h3>
+          <div class="settings-stats" id="settings-stats">
+            <div class="stat"><span class="stat-num" id="stat-songs">–</span><span class="stat-label">Songs</span></div>
+            <div class="stat"><span class="stat-num" id="stat-shows">–</span><span class="stat-label">Shows</span></div>
+          </div>
+          <button class="btn btn-ghost" id="settings-refresh">Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Songs view -->
+    <section class="view" id="view-songs">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Songs</h2>
+          <button class="btn btn-primary btn-small" id="new-song-btn">+ New</button>
+        </div>
+        <ul class="song-list" id="song-list"></ul>
+        <p class="muted" id="song-list-empty" hidden>No songs yet. Create one to get started.</p>
+      </aside>
+      <div class="song-main">
+        <div class="song-editor" id="song-editor">
+          <div class="editor-head">
+            <div class="editor-title">
+              <input id="song-name-input" class="song-name-input" type="text" placeholder="Song name" spellcheck="false" />
+              <span class="dirty-dot" id="dirty-dot" title="Unsaved changes" hidden>●</span>
+            </div>
+            <div class="editor-actions">
+              <button class="btn btn-primary" id="save-song-btn">Save song</button>
+              <button class="btn btn-ghost" id="refresh-song-btn" title="Re-read song from disk">Reload from disk</button>
+            </div>
+          </div>
+
+          <div class="bulk-bar" id="bulk-bar">
+            <span class="bulk-count" id="bulk-count">0 tracks selected</span>
+            <button class="btn btn-small" id="bulk-select-all">Select all</button>
+            <div class="bulk-volume">
+              <label>Volume</label>
+              <input type="range" id="bulk-volume-slider" min="-60" max="10" step="0.5" value="0" />
+              <span class="db-value" id="bulk-volume-value">0.0 dB</span>
+              <button class="btn btn-small" id="bulk-volume-apply">Apply</button>
+            </div>
+            <button class="btn btn-small" id="bulk-routing-open">Bulk routing…</button>
+            <button class="btn btn-ghost btn-small" id="bulk-clear">Clear selection</button>
+          </div>
+
+          <div class="drop-zone" id="drop-zone">
+            <p><strong>Add a track</strong></p>
+            <p>Drop an audio file here, or <label class="btn btn-small btn-ghost drop-btn">choose a file<input type="file" id="track-file-input" accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.wma" hidden /></label></p>
+            <p class="muted small">WAV, MP3, FLAC &hellip; up to 250 MB</p>
+          </div>
+
+          <div class="song-body">
+            <div class="track-list" id="track-list"></div>
+            <aside class="outputs-panel" id="outputs-panel">
+              <div class="waveform-col-title">Outputs — summed from all tracked inputs</div>
+              <canvas id="song-outputs-canvas"></canvas>
+              <p class="muted small" id="outputs-empty" hidden>No tracks yet — add a track to see the summed output.</p>
+            </aside>
+          </div>
+          <p class="muted" id="track-list-empty">No tracks yet. Add one above.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shows view -->
+    <section class="view" id="view-shows">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Shows</h2>
+          <button class="btn btn-primary btn-small" id="new-show-btn">+ New</button>
+        </div>
+        <ul class="show-list" id="show-list"></ul>
+        <p class="muted" id="show-list-empty" hidden>No shows yet. Create one to get started.</p>
+      </aside>
+      <div class="show-main">
+        <div class="show-editor" id="show-editor">
+          <div class="editor-head">
+            <div class="editor-title">
+              <input id="show-name-input" class="song-name-input" type="text" placeholder="Show name" spellcheck="false" />
+              <span class="dirty-dot" id="show-dirty-dot" title="Unsaved changes" hidden>●</span>
+            </div>
+            <div class="editor-actions">
+              <button class="btn btn-primary" id="save-show-btn">Save show</button>
+              <button class="btn btn-ghost" id="refresh-show-btn">Refresh</button>
+            </div>
+          </div>
+
+          <div class="show-columns">
+            <div class="show-available">
+              <h3>Songs <span class="muted small" id="show-available-hint">(check to add)</span></h3>
+              <ul class="song-picker" id="show-song-picker"></ul>
+              <p class="muted small" id="show-picker-empty" hidden>No songs available yet. Create a song first.</p>
+            </div>
+            <div class="show-order">
+              <h3>Show order <span class="muted small">(top plays first)</span></h3>
+              <ol class="show-order-list" id="show-order-list"></ol>
+              <p class="muted small" id="show-order-empty">No songs in this show yet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bulk routing modal -->
+  <div class="modal-overlay" id="routing-modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Bulk routing</h2>
+        <p class="muted small" id="routing-modal-sub"></p>
+        <button class="icon-btn" id="routing-modal-close" title="Close">×</button>
+      </div>
+      <div class="routing-modal-body" id="routing-modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="routing-modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="routing-modal-apply">Apply to selected</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

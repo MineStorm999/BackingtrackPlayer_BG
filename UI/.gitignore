@@ -1,0 +1,4 @@
+# Local machine settings — never commit
+data/settings.json
+data/uploads/
+node_modules/

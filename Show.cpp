@@ -48,39 +48,43 @@ Show::Show(const std::string &dir, const std::string &path) {
 }
 
 // get current song returns nullptr if not valid
-const std::shared_ptr<Song> Show::GetSong() {
+const std::shared_ptr<Song> Show::GetSong(bool force) {
   if (!Valid()) { // invalid
     return nullptr;
   }
+  std::shared_ptr<Song> song = m_currentSong;
 
-  if (m_currentSongID != m_songID) { // song changed
+  if (m_currentSongID != m_songID && force) { // song changed
     int songID = m_songID;
     if (songID < m_songs.size() && songID >= 0) { // new song id valid
       m_currentSongID = songID;
       m_currentSong = nullptr;
     } else {
-      songID = m_currentSongID;
-      m_songID = songID;
+      m_songID.store(m_currentSongID);
     }
   }
 
-  if (!m_currentSong) {
+  if (!song && force) {
     std::string path =
         (m_dir +
          m_songs[m_currentSongID]); // determine name and dir for the song
     std::string dir = path.substr(0, path.find_last_of("/") + 1);
     std::string name = path.substr(path.find_last_of("/") + 1);
     m_currentSong = std::make_shared<Song>(dir, name);
+
     // std::this_thread::sleep_for(
     //    std::chrono::milliseconds(1000));
-    if (m_currentSong) {
-      // m_currentSong->Pause(true);
+    if (song) {
+      song->Pause(true);
     }
   }
-  if (!m_currentSong->Valid()) {
+  if (!song) {
     return nullptr;
   }
-  return m_currentSong;
+  if (!song->Valid()) {
+    return nullptr;
+  }
+  return song;
 }
 
 // move to next song
@@ -99,18 +103,28 @@ void Show::Prev() {
   }
 }
 void Show::Play() {
-  if (m_currentSong) {
-    m_currentSong->Play();
+  std::shared_ptr<Song> song = m_currentSong;
+  if (song) {
+    song->Play();
   }
 };
 
 // check if show is valid
 void Show::Pause() {
-  if (m_currentSong) {
-    m_currentSong->Pause();
+  std::shared_ptr<Song> song = m_currentSong;
+  if (song) {
+    song->Pause();
   };
 }
 bool Show::Valid() { return m_ready; }
 
 // get the name
-const std::string &Show::GetName() { return m_name; };
+const std::string &Show::GetName() { return m_name; }
+
+void Show::_BufferPCMFrames(ma_uint32 count) {
+  auto s = GetSong();
+  if (!s) {
+    return;
+  }
+  s->_BufferPCMFrames(count);
+}
