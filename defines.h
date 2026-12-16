@@ -8,7 +8,7 @@
 #endif
 
 #ifndef JSON_SUPPORT
-#define JSON_SUPPORT 1
+// #define JSON_SUPPORT 1
 #endif
 
 #ifndef FRAME_COUNT

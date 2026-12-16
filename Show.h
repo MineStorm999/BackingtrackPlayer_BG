@@ -6,7 +6,7 @@
 
 class Show {
 public:
-  Show(const std::string &dir, const std::string &path);
+  Show(const std::string &dir, nlohmann::json &json);
 
   // only use force, when using unique lock!!!
   const std::shared_ptr<Song> GetSong(bool force = true);

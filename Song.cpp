@@ -2,25 +2,17 @@
 #include "defines.h"
 #include <algorithm>
 #include <cstdio>
-#include <fstream>
 #include <mutex>
 #include <shared_mutex>
 
-Song::Song(const std::string &dir, const std::string &path) {
+Song::Song(const std::string &dir, nlohmann::json &json) {
   m_dir = dir;
-  std::string npath = m_dir + path;
-  printf("Path %s\n", npath.c_str());
-  std::ifstream f(npath); // validate file
-  if (!f.is_open()) {
+
+  if (json.is_null()) {
     return;
   }
 
-  nlohmann::json config = nlohmann::json::parse(f); // parse and validate json
-  if (config.is_null()) {
-    return;
-  }
-
-  if (!_FromJSON(config)) { // load from json
+  if (!_FromJSON(json)) { // load from json
     return;
   }
 

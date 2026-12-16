@@ -6,7 +6,7 @@
 
 class Song {
 public:
-  Song(const std::string &dir, const std::string &path);
+  Song(const std::string &dir, nlohmann::json &json);
 
   bool _FromJSON(nlohmann::json &config);
 

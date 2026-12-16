@@ -1,28 +1,23 @@
 #include "Show.h"
+#include "Track.h"
+#include "defines.h"
 #include "json.hpp"
 #include <fstream>
 #include <memory>
 
-Show::Show(const std::string &dir, const std::string &path) {
+Show::Show(const std::string &dir, nlohmann::json &json) {
   m_dir = dir;
-  std::string p = m_dir + path;
-  std::ifstream f(m_dir + path); // validate file
-  if (!f.is_open()) {
+  if (json.is_null()) {
     return;
   }
 
-  nlohmann::json config = nlohmann::json::parse(f); // parse and validate json
-  if (config.is_null()) {
-    return;
-  }
-
-  nlohmann::json &jName = config["name"]; // validate name (and setting it)
+  nlohmann::json &jName = json["name"]; // validate name (and setting it)
   if (!jName.is_string()) {
     return;
   }
   m_name = jName;
 
-  nlohmann::json &jSongs = config["songs"]; // get the song list
+  nlohmann::json &jSongs = json["songs"]; // get the song list
   if (!jSongs.is_array()) {
     return;
   }
@@ -70,8 +65,31 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
          m_songs[m_currentSongID]); // determine name and dir for the song
     std::string dir = path.substr(0, path.find_last_of("/") + 1);
     std::string name = path.substr(path.find_last_of("/") + 1);
-    m_currentSong = std::make_shared<Song>(dir, name);
+#ifdef JSON_SUPPORT
+    std::ifstream f(path); // validate file
+    if (!f.is_open()) {
+      return nullptr;
+    }
+    auto s = nlohmann::json::parse(f);
+#else
+    nlohmann::json s;
+    s["name"] = name;
 
+    nlohmann::json tracks;
+    nlohmann::json track;
+    track["path"] = name;
+    track["volume"] = 1.0f;
+    for (int i = 0; i < 32; i++) {
+      nlohmann::json r;
+      r.push_back(i);
+      track["routing"].push_back(r);
+    }
+    tracks.push_back(track);
+    s["tracks"] = tracks;
+
+#endif
+    m_currentSong = std::make_shared<Song>(dir, s);
+    song = m_currentSong;
     // std::this_thread::sleep_for(
     //    std::chrono::milliseconds(1000));
     if (song) {
