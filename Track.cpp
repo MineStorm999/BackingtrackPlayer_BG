@@ -169,18 +169,21 @@ ma_uint64 Track::_BufferPCMFrames(ma_uint64 count) {
 }
 
 bool Track::Valid() { return m_ready; }
+
 ma_uint32 Track::GetChannelCount() {
   if (!m_ready) {
     return 0;
   }
   return m_decoder.outputChannels;
 }
+
 void Track::Seek(ma_uint64 pos) {
   if (!m_ready) {
     return;
   }
   ma_decoder_seek_to_pcm_frame(&m_decoder, pos);
 }
+
 ma_uint64 Track::GetPos() {
   if (!m_ready) {
     return 0;

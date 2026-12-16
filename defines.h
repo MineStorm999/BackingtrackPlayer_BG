@@ -7,6 +7,10 @@
 #define SAMPLE_PREBUFFER SAMPLE_RATE * 10
 #endif
 
+#ifndef JSON_SUPPORT
+#define JSON_SUPPORT 1
+#endif
+
 #ifndef FRAME_COUNT
 #define FRAME_COUNT SAMPLE_RATE / 10
 #endif

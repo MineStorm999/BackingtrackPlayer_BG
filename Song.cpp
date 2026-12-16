@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <mutex>
+#include <shared_mutex>
 
 Song::Song(const std::string &dir, const std::string &path) {
   m_dir = dir;
@@ -126,18 +128,20 @@ bool Song::MustReverse() {
   }
   return false;
 }
+ma_uint64 Song::GetPos() { return m_sampleProgress; }
 void Song::ReverseTracks() {
-
-  for (std::shared_ptr<Track> track : m_tracks) {
+  Seek(0);
+  printf("Reverse");
+}
+void Song::Seek(ma_uint64 posInPCM) {
+  std::unique_lock<std::shared_mutex> lock(m_mutex);
+  for (std::shared_ptr<Track> &track : m_tracks) {
     if (!track) {
       continue;
     }
-    track->Seek(0);
-    if (Playing()) {
-      track->Play();
-    }
+    track->Seek(posInPCM);
   }
-  printf("Reverse");
+  m_sampleProgress = posInPCM;
 }
 
 bool Song::Valid() { return m_ready; }
@@ -145,6 +149,7 @@ void Song::_Invalidate() { m_ready = false; };
 
 void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
                           ma_uint64 count) {
+  std::unique_lock<std::shared_mutex> lock(m_mutex);
   if (!Valid()) {
     return;
   }
@@ -173,6 +178,7 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
     tracksStopped = false;
     t->ReadPCMFramesAndMixToOutput(outMat, count); // mix track to out
   }
+  m_sampleProgress += count;
   if (!tracksValid) {
     _Invalidate();
   }

@@ -1,6 +1,7 @@
 #include "Track.h"
 #include "miniaudio.h"
 #include <atomic>
+#include <shared_mutex>
 #include <string>
 
 class Song {
@@ -23,7 +24,11 @@ public:
   bool Playing();
   bool MustReverse();
 
+  ma_uint64 GetPos();
+
   void ReverseTracks();
+
+  void Seek(ma_uint64 posInPCM);
 
   bool Valid();
   void _Invalidate();
@@ -45,6 +50,8 @@ private:
   std::atomic<int> m_fadeFramesRemaining;
   std::atomic<float> m_fadeAmount;
   std::atomic<bool> m_shouldFade;
+
+  std::shared_mutex m_mutex;
 
   std::atomic<bool> m_finished{false};
 
