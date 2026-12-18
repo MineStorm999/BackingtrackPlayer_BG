@@ -84,6 +84,7 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
   if (ma_pcm_rb_init(ma_format_f32, GetChannelCount(), SAMPLE_PREBUFFER,
                      nullptr, nullptr, &_m_buffer) != MA_SUCCESS) {
     m_ready = false;
+    ma_decoder_uninit(&m_decoder);
     return;
   }
   m_tempBuffer.resize(FRAME_COUNT * GetChannelCount());
@@ -93,6 +94,7 @@ void Track::_Uninit() {
   printf("Deleting\n");
   if (m_ready) {
     ma_decoder_uninit(&m_decoder);
+    ma_pcm_rb_uninit(&_m_buffer);
   }
   m_ready = false;
   m_routingMatrix.clear();

@@ -141,6 +141,10 @@ void Song::_Invalidate() { m_ready = false; };
 
 void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
                           ma_uint64 count) {
+
+  if (MustReverse()) {
+    ReverseTracks();
+  }
   std::unique_lock<std::shared_mutex> lock(m_mutex);
   if (!Valid()) {
     return;
@@ -150,9 +154,6 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
     return;
   }
 
-  if (MustReverse()) {
-    ReverseTracks();
-  }
   bool tracksValid = false;  // remains false, if all m_tracks are invalid
   bool tracksStopped = true; // remains true when all m_tracks are stopped
 

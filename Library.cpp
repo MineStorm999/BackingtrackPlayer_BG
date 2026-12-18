@@ -1,6 +1,7 @@
 #include "Library.h"
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 
@@ -17,14 +18,14 @@ Library::Library(const std::string &path, std::string device) {
       auto name = entry.path().filename().string();
 
       if (name.ends_with(".show.json")) {
-        std::ifstream f(m_dir + path); // validate file
+        std::ifstream f(entry.path()); // validate file
         if (!f.is_open()) {
           continue;
         }
         std::cout << name << '\n';
         // non recursive!!!
-        auto s = nlohmann::json::parse(f) std::shared_ptr<Show> show =
-            std::make_shared<Show>(path, s);
+        auto s = nlohmann::json::parse(f);
+        std::shared_ptr<Show> show = std::make_shared<Show>(path, s);
         if (show->Valid()) {
           m_show.store(show);
           std::cout << "Found Show" << show->GetName() << "\n";
@@ -65,6 +66,12 @@ Library::Library(const std::string &path, std::string device) {
 #endif
   } catch (const std::filesystem::filesystem_error &e) {
     printf("Filesystem error: %s\n", e.what());
+  } catch (const nlohmann::detail::parse_error &e) {
+    printf("JSON parse error: %s\n", e.what());
+  } catch (const nlohmann::detail::type_error &e) {
+    printf("JSON type error: %s\n", e.what());
+  } catch (const nlohmann::detail::other_error &e) {
+    printf("JSON other error: %s\n", e.what());
   }
 }
 

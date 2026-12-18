@@ -66,8 +66,10 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
             client, block)) { // TODO VOLUMES COULD BE ROOT, so maybe disable
       return;
     }
-    if (std::string(label).find("BG-SHOW") == std::string::npos) {
-      // return;
+    if (label) {
+      if (std::string(label).find("BG-SHOW") == std::string::npos) {
+        // return;
+      }
     }
     // Auto-Mount, falls noch nicht eingehängt
     gchar *mount_path = nullptr;
