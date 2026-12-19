@@ -43,6 +43,7 @@ public:
   std::string GetSongName(bool withShow); // TODO multiple shows
   const std::vector<std::string> GetSongs();
   ma_uint64 GetLenght();
+  ma_uint64 GetPos();
   // void Back();  // TODO multiple shows
 
   static void data_callback(ma_device *pDevice, void *pOutput,

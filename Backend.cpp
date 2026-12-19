@@ -217,6 +217,13 @@ ma_uint64 Backend::GetLenght() {
     return 0;
   }
   return song->GetLenght();
+}
+ma_uint64 Backend::GetPos() {
+  auto song = GetSong();
+  if (!song) {
+    return 0;
+  }
+  return song->GetPos();
 };
 
 void Backend::data_callback(ma_device *pDevice, void *pOutput,
