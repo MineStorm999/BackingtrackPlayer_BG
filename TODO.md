@@ -1,13 +1,3 @@
-- [x] audio backend
-    - mabybe add more optimisation
-- [x] controls
-    - [x] start
-    - [x] stop
-    - [x] revert
-    - [x] fade out to prevent clipping
-- [] show structure
-    - [] show
-    - [x] songs
-    - [x] tracks
-
-- [] usbstick detection
+- Seek To Frame
+    - reinit buffer thread and decoder pos (thread safe)
+- Get Frame Pos
