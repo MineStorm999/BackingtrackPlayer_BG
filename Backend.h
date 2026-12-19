@@ -3,6 +3,7 @@
 #include "miniaudio.h"
 #include <chrono>
 #include <functional>
+#include <memory>
 #include <shared_mutex>
 #include <string>
 #include <thread>
@@ -32,12 +33,16 @@ public:
   void Previous();
   // void Back();  // TODO multiple shows
 
+  void Seek(ma_uint64 pos);
+
   // Getter
 
   // thread safe
   bool Playing();
   // thread safe
   std::string GetSongName(bool withShow); // TODO multiple shows
+  const std::vector<std::string> GetSongs();
+  ma_uint64 GetLenght();
   // void Back();  // TODO multiple shows
 
   static void data_callback(ma_device *pDevice, void *pOutput,
@@ -56,4 +61,7 @@ private:
   UData *m_data{nullptr};
 
   std::thread *loader;
+
+  std::shared_ptr<Song> GetSong();
+  std::shared_ptr<Show> GetShow();
 };

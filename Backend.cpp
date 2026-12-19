@@ -156,18 +156,7 @@ static void on_object_removed(GDBusObjectManager *manager, GDBusObject *object,
 }
 
 void Backend::Play() {
-  if (!m_data) {
-    return;
-  }
-  if (!m_data->data) {
-    return;
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return;
-  }
-  auto show = lib->GetShow();
+  auto show = GetShow();
   if (!show) {
     return;
   }
@@ -175,18 +164,7 @@ void Backend::Play() {
 }
 
 void Backend::Pause() {
-  if (!m_data) {
-    return;
-  }
-  if (!m_data->data) {
-    return;
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return;
-  }
-  auto show = lib->GetShow();
+  auto show = GetShow();
   if (!show) {
     return;
   }
@@ -194,18 +172,7 @@ void Backend::Pause() {
 }
 
 void Backend::Next() {
-  if (!m_data) {
-    return;
-  }
-  if (!m_data->data) {
-    return;
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return;
-  }
-  auto show = lib->GetShow();
+  auto show = GetShow();
   if (!show) {
     return;
   }
@@ -213,60 +180,21 @@ void Backend::Next() {
 }
 
 void Backend::Previous() {
-  if (!m_data) {
-    return;
-  }
-  if (!m_data->data) {
-    return;
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return;
-  }
-  auto show = lib->GetShow();
+  auto show = GetShow();
   if (!show) {
     return;
   }
   show->Prev();
 }
 bool Backend::Playing() {
-  if (!m_data) {
-    return false;
-  }
-  if (!m_data->data) {
-    return false;
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return false;
-  }
-
-  auto show = lib->GetShow();
-  if (!show) {
-    return false;
-  }
-  auto song = show->GetSong();
+  auto song = GetSong();
   if (!song) {
     return false;
   }
   return song->Playing();
 }
 std::string Backend::GetSongName(bool withShow) {
-  if (!m_data) {
-    return "";
-  }
-  if (!m_data->data) {
-    return "";
-  }
-  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
-  std::shared_ptr<Library> lib = m_data->data->lib.load();
-  if (!lib) {
-    return "";
-  }
-
-  auto show = lib->GetShow();
+  auto show = GetShow();
   if (!show) {
     return "";
   }
@@ -276,6 +204,20 @@ std::string Backend::GetSongName(bool withShow) {
   }
   return (withShow ? show->GetName() + "/" : "") + song->GetName();
 }
+const std::vector<std::string> Backend::GetSongs() {
+  auto show = GetShow();
+  if (!show) {
+    return {};
+  }
+  return show->GetSongs();
+};
+ma_uint64 Backend::GetLenght() {
+  auto song = GetSong();
+  if (!song) {
+    return 0;
+  }
+  return song->GetLenght();
+};
 
 void Backend::data_callback(ma_device *pDevice, void *pOutput,
                             const void *pInput, ma_uint32 frameCount) {
@@ -457,23 +399,57 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   g_main_loop_unref(loop);
   g_object_unref(client);
 }
-
-void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
-void Backend::_BufferPCMFrames(ma_uint32 count) {
+std::shared_ptr<Song> Backend::GetSong() {
   if (!m_data) {
-    return;
+    return nullptr;
   }
   if (!m_data->data) {
-    return;
+    return nullptr;
   }
   // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
   std::shared_ptr<Library> lib = m_data->data->lib.load();
   if (!lib) {
-    return;
+    return nullptr;
   }
+
   auto show = lib->GetShow();
+  if (!show) {
+    return nullptr;
+  }
+  auto song = show->GetSong();
+  return song;
+}
+std::shared_ptr<Show> Backend::GetShow() {
+  if (!m_data) {
+    return nullptr;
+  }
+  if (!m_data->data) {
+    return nullptr;
+  }
+  // std::shared_lock<std::shared_mutex> lock(m_data->data->lock);
+  std::shared_ptr<Library> lib = m_data->data->lib.load();
+  if (!lib) {
+    return nullptr;
+  }
+
+  auto show = lib->GetShow();
+  return show;
+};
+;
+
+void Backend::Run(IdleFunc idleFunc) { DiscLoop(idleFunc); }
+void Backend::_BufferPCMFrames(ma_uint32 count) {
+  auto show = GetShow();
   if (!show) {
     return;
   }
   show->_BufferPCMFrames(count);
+}
+
+void Backend::Seek(ma_uint64 pos) {
+  auto song = GetSong();
+  if (!song) {
+    return;
+  }
+  song->Seek(pos);
 }

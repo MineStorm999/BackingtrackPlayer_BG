@@ -158,3 +158,4 @@ void Show::_BufferPCMFrames(ma_uint32 count) {
   }
   s->_BufferPCMFrames(count);
 }
+const std::vector<std::string> Show::GetSongs() { return m_songs; };

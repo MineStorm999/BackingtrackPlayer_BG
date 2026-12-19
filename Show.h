@@ -1,5 +1,6 @@
 #pragma once
 #include "Song.h"
+#include "Track.h"
 #include <atomic>
 #include <memory>
 #include <vector>
@@ -31,6 +32,8 @@ public:
   };
 
   void _BufferPCMFrames(ma_uint32 count);
+
+  const std::vector<std::string> GetSongs();
 
 private:
   std::string m_dir{};

@@ -39,10 +39,14 @@ private:
   // requested pcm frames to buffer
   std::atomic<int> requestedPCMFrames;
 
+  ma_uint64 m_lenghtInPCMFrames;
+
 public:
   bool Valid();
 
   ma_uint32 GetChannelCount();
+  // lenght in pcm frames
+  ma_uint64 GetLenght();
 
   // seeking
   void Seek(ma_uint64 pos);
