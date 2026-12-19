@@ -323,8 +323,8 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
     Eigen::Map<Eigen::MatrixXf> dstMat((float *)pOutput, OUT_CHANNEL_COUNT,
                                        frameCount);
 
-    song->MixTracksToOut(dstMat, frameCount);
-    data->requests += frameCount;
+    auto read = song->MixTracksToOut(dstMat, frameCount);
+    data->requests += read;
     data->requests.notify_all();
     /*
         for (int i = 0; i < frameCount; i++) {
@@ -414,7 +414,7 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
   Data *data = new Data();
   GError *error = nullptr;
   UDisksClient *client = udisks_client_new_sync(nullptr, &error);
-  if (!client) {
+  if (!client && error) {
     std::cerr << "UDisks2 Fehler: " << error->message << "\n";
     g_error_free(error);
     free(data);

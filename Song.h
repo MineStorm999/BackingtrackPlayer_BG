@@ -33,7 +33,8 @@ public:
   bool Valid();
   void _Invalidate();
 
-  void MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat, ma_uint64 count);
+  ma_uint64 MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
+                           ma_uint64 count);
 
   bool Finished();
 

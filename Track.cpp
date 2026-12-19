@@ -115,7 +115,7 @@ ma_uint64 Track::ReadPCMFramesToTemp(ma_uint64 count) {
       break; // shouldn't happen while remaining > 0
     if (p == nullptr)
       break;
-    memcpy(&m_tempBuffer[read], p,
+    memcpy(&m_tempBuffer[read * GetChannelCount()], p,
            acquired * GetChannelCount() * sizeof(float));
 
     if (ma_pcm_rb_commit_read(&_m_buffer, acquired) != MA_SUCCESS)
@@ -129,7 +129,7 @@ ma_uint64 Track::ReadPCMFramesToTemp(ma_uint64 count) {
   }
 
   if (remaining > 0) { // fill not read with empty data
-    memset(&m_tempBuffer[read], 0,
+    memset(&m_tempBuffer[read * GetChannelCount()], 0,
            GetChannelCount() * sizeof(float) * remaining);
   }
   return read;
@@ -233,12 +233,12 @@ Track::ReadPCMFramesAndMixToOutput(Eigen::Map<Eigen::MatrixXf> &outMat,
 
   Eigen::Map<Eigen::MatrixXf> inMat(m_tempBuffer.data(), GetChannelCount(),
                                     count); // create matrix
-  if (read != count) {
+  /*if (read != count) {
     // printf("Not Equal!!!");
 
     memset(m_tempBuffer.data() + (read * GetChannelCount()), 0,
            ((count - read) * GetChannelCount()) * sizeof(float));
-  }
+  }*/
   inMat *= m_volume;
   for (int in = 0; in < m_routingMatrix.size(); in++) {
 

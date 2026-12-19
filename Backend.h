@@ -43,10 +43,8 @@ public:
   static void data_callback(ma_device *pDevice, void *pOutput,
                             const void *pInput, ma_uint32 frameCount);
 
-  using IdleFunc = std::function<void(Backend *)>;
-  void Run(IdleFunc idleFunc = [](Backend *backend) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-  });
+  using IdleFunc = const std::function<void(Backend *)> &;
+  void Run(IdleFunc idleFunc);
 
   void _BufferPCMFrames(ma_uint32 count);
 

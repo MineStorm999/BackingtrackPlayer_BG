@@ -1,4 +1,5 @@
 #include "Song.h"
+#include "Track.h"
 #include "defines.h"
 #include <algorithm>
 #include <cstdio>
@@ -139,25 +140,26 @@ void Song::Seek(ma_uint64 posInPCM) {
 bool Song::Valid() { return m_ready; }
 void Song::_Invalidate() { m_ready = false; };
 
-void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
-                          ma_uint64 count) {
+ma_uint64 Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
+                               ma_uint64 count) {
 
   if (MustReverse()) {
     ReverseTracks();
   }
-  std::unique_lock<std::shared_mutex> lock(m_mutex);
+  std::shared_lock<std::shared_mutex> lock(m_mutex);
   if (!Valid()) {
-    return;
+    return 0;
   }
 
   if (!Playing()) {
-    return;
+    return 0;
   }
 
   bool tracksValid = false;  // remains false, if all m_tracks are invalid
   bool tracksStopped = true; // remains true when all m_tracks are stopped
 
   int i = 0;
+  ma_uint64 maxRead = 0;
   for (const std::shared_ptr<Track> &t : m_tracks) {
     if (!t->Valid()) { // track not ready
       continue;
@@ -169,7 +171,8 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
     }
     i++;
     tracksStopped = false;
-    t->ReadPCMFramesAndMixToOutput(outMat, count); // mix track to out
+    maxRead = std::max(maxRead, t->ReadPCMFramesAndMixToOutput(
+                                    outMat, count)); // mix track to out
   }
   m_sampleProgress += count;
   if (!tracksValid) {
@@ -181,19 +184,22 @@ void Song::MixTracksToOut(Eigen::Map<Eigen::MatrixXf> &outMat,
   }
 
   if (!m_shouldFade) {
-    return;
+    return maxRead;
   }
   for (int i = 0; i < count; i++) {
     // volumeVec[i] = song->GetVolumeForNextSample();
     outMat.col(i) *= std::pow(GetVolumeForNextSample(), 2);
   }
+  return maxRead;
 }
 
 bool Song::Finished() { return m_finished; }
 std::string Song::GetName() { return m_name; }
 
 void Song::_BufferPCMFrames(ma_uint32 count) {
-  for (std::shared_ptr<Track> t : m_tracks) {
+
+  std::shared_lock<std::shared_mutex> lock(m_mutex);
+  for (std::shared_ptr<Track> &t : m_tracks) {
     if (!t->Valid()) { // track not ready
       continue;
     }

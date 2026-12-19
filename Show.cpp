@@ -66,11 +66,21 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
     std::string dir = path.substr(0, path.find_last_of("/") + 1);
     std::string name = path.substr(path.find_last_of("/") + 1);
 #ifdef JSON_SUPPORT
-    std::ifstream f(path); // validate file
-    if (!f.is_open()) {
-      return nullptr;
+    try {
+      std::ifstream f(path); // validate file
+      if (!f.is_open()) {
+        return nullptr;
+      }
+      auto s = nlohmann::json::parse(f);
+    } catch (const std::filesystem::filesystem_error &e) {
+      printf("Filesystem error: %s\n", e.what());
+    } catch (const nlohmann::detail::parse_error &e) {
+      printf("JSON parse error: %s\n", e.what());
+    } catch (const nlohmann::detail::type_error &e) {
+      printf("JSON type error: %s\n", e.what());
+    } catch (const nlohmann::detail::other_error &e) {
+      printf("JSON other error: %s\n", e.what());
     }
-    auto s = nlohmann::json::parse(f);
 #else
     nlohmann::json s;
     s["name"] = name;
