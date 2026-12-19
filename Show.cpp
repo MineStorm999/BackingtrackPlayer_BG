@@ -54,6 +54,7 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
     if (songID < m_songs.size() && songID >= 0) { // new song id valid
       m_currentSongID = songID;
       m_currentSong = nullptr;
+      song = nullptr;
     } else {
       m_songID.store(m_currentSongID);
     }
@@ -65,13 +66,15 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
          m_songs[m_currentSongID]); // determine name and dir for the song
     std::string dir = path.substr(0, path.find_last_of("/") + 1);
     std::string name = path.substr(path.find_last_of("/") + 1);
+
+    nlohmann::json s;
 #ifdef JSON_SUPPORT
     try {
       std::ifstream f(path); // validate file
       if (!f.is_open()) {
         return nullptr;
       }
-      auto s = nlohmann::json::parse(f);
+      s = nlohmann::json::parse(f);
     } catch (const std::filesystem::filesystem_error &e) {
       printf("Filesystem error: %s\n", e.what());
     } catch (const nlohmann::detail::parse_error &e) {
@@ -82,7 +85,6 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
       printf("JSON other error: %s\n", e.what());
     }
 #else
-    nlohmann::json s;
     s["name"] = name;
 
     nlohmann::json tracks;

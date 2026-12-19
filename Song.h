@@ -1,3 +1,4 @@
+#pragma once
 #include "Track.h"
 #include "miniaudio.h"
 #include <atomic>

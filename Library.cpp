@@ -47,7 +47,8 @@ Library::Library(const std::string &path, std::string device) {
     fake_show["name"] = "FAKE_SHOW";
     nlohmann::json showArray;
     for (auto &e : entries) {
-      if (!e.path().filename().string().ends_with(".wav")) {
+      if (!e.path().filename().string().ends_with(".wav") ||
+          e.path().filename().string().starts_with(".") || e.is_directory()) {
         continue;
       }
       showArray.push_back(e.path().filename());
