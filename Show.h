@@ -1,13 +1,16 @@
 #pragma once
 #include "Song.h"
 #include "Track.h"
+#include "utils.h"
 #include <atomic>
 #include <memory>
 #include <vector>
 
 class Show {
 public:
-  Show(const std::string &dir, nlohmann::json &json);
+  // static factory; the construction logic lives here (ctor is private)
+  static Result<std::shared_ptr<Show>> Create(const std::string &dir,
+                                              nlohmann::json &json);
 
   // only use force, when using unique lock!!!
   const std::shared_ptr<Song> GetSong(bool force = true);
@@ -36,6 +39,8 @@ public:
   const std::vector<std::string> GetSongs();
 
 private:
+  Show(const std::string &, nlohmann::json &); // logic moved to Create()
+
   std::string m_dir{};
   std::atomic<std::shared_ptr<Song>> m_currentSong;
   std::atomic<bool> m_ready{false};

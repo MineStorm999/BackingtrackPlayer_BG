@@ -124,9 +124,10 @@ static void on_object_added(GDBusObjectManager *manager, GDBusObject *object,
       g_free(mount_path);
       return;
     }*/
-    auto new_lib = std::make_shared<Library>(path, device);
-    if (new_lib->GetShow() && new_lib->GetShow()->Valid()) {
-      data->data->lib = new_lib;
+    auto new_lib = Library::Create(path, device);
+    if (new_lib.IsSuccess() && new_lib.Value()->GetShow() &&
+        new_lib.Value()->GetShow()->Valid()) {
+      data->data->lib = new_lib.Value();
       std::cout << "creating lib successfully" << std::endl;
     }
     g_free(mount_path);
@@ -282,7 +283,7 @@ void Backend::data_callback(ma_device *pDevice, void *pOutput,
   }
 }
 
-void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
+Result<void> Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
 
   ma_result result;
   ma_device_config deviceConfig;
@@ -312,13 +313,15 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
   deviceConfig.pUserData = data;
   if (ma_device_init(NULL, &deviceConfig, &device) != MA_SUCCESS) {
     printf("Failed to open playback device.\n");
-    return;
+    return Result<void>::Failure(
+        Error{ErrorCode::DeviceInit, "Failed to open playback device."});
   }
 
   if (ma_device_start(&device) != MA_SUCCESS) {
     printf("Failed to start playback device.\n");
     ma_device_uninit(&device);
-    return;
+    return Result<void>::Failure(
+        Error{ErrorCode::DeviceStart, "Failed to start playback device."});
   }
   int state = 0;
 
@@ -359,14 +362,15 @@ void Backend::AudioLoop(Data *data, IdleFunc idleFunc) {
   ma_device_uninit(&device);
 }
 
-void Backend::DiscLoop(IdleFunc idleFunc) {
+Result<void> Backend::DiscLoop(IdleFunc idleFunc) {
   auto data = std::make_unique<Data>();
   GError *error = nullptr;
   UDisksClient *client = udisks_client_new_sync(nullptr, &error);
   if (!client && error) {
     std::cerr << "UDisks2 Fehler: " << error->message << "\n";
+    Error err{ErrorCode::UDisks, error->message};
     g_error_free(error);
-    return;
+    return Result<void>::Failure(std::move(err));
   }
 
   auto udata = std::make_unique<UData>();
@@ -403,6 +407,7 @@ void Backend::DiscLoop(IdleFunc idleFunc) {
 
   g_main_loop_unref(loop);
   g_object_unref(client);
+  return Result<void>::Success();
 }
 std::shared_ptr<Song> Backend::GetSong() {
   if (!m_data) {

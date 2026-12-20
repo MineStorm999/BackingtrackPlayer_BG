@@ -1,10 +1,9 @@
 #pragma once
 #include "Library.h"
 #include "miniaudio.h"
-#include <chrono>
+#include "utils.h"
 #include <functional>
 #include <memory>
-#include <shared_mutex>
 #include <string>
 #include <thread>
 #include <udisks/udisks.h>
@@ -55,9 +54,9 @@ public:
   void _BufferPCMFrames(ma_uint32 count);
 
 private:
-  void AudioLoop(Data *data, IdleFunc idleFunc);
+  Result<void> AudioLoop(Data *data, IdleFunc idleFunc);
 
-  void DiscLoop(IdleFunc idleFunc);
+  Result<void> DiscLoop(IdleFunc idleFunc);
 
   std::unique_ptr<UData> m_data;
 
