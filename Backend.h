@@ -17,7 +17,7 @@ struct Data {
 };
 
 struct UData {
-  Data *data;
+  std::unique_ptr<Data> data;
   UDisksClient *client;
 };
 
@@ -59,9 +59,9 @@ private:
 
   void DiscLoop(IdleFunc idleFunc);
 
-  UData *m_data{nullptr};
+  std::unique_ptr<UData> m_data;
 
-  std::thread *loader;
+  std::thread loader;
 
   std::shared_ptr<Song> GetSong();
   std::shared_ptr<Show> GetShow();
