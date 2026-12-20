@@ -5,50 +5,63 @@
 #include <cstdio>
 #include <cstring>
 
-Track::Track(const std::string &dir, nlohmann::json &data) {
+Track::Track(const std::string &, nlohmann::json &) {
+  // construction logic moved verbatim to Create()
+}
+
+Result<std::shared_ptr<Track>> Track::Create(const std::string &dir,
+                                             nlohmann::json &data) {
+  auto track = std::shared_ptr<Track>(new Track(dir, data));
+  Track &self = *track;
   if (data.is_null()) {
     printf("ERROR data is null\n");
-    return;
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::JsonParse, "data is null"});
   }
 
   if (!data["path"].is_string()) {
     printf("ERROR path is empty\n");
-    return;
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::InvalidConfig, "path is empty"});
   }
   std::string path = dir + std::string(data["path"]); // retrieve json data
 
   if (!data["volume"].is_number()) {
     printf("ERROR volume is empty, defaulting to 1.0f\n");
-    m_volume = 1.0f;
+    self.m_volume = 1.0f;
   } else {
-    m_volume = data["volume"];
+    self.m_volume = data["volume"];
   }
 
   nlohmann::json routing = (data["routing"]); // reading -
   if (!routing.is_array()) { //  - and verifying routing matrix from json
     printf("ERROR routing matrix is in wrong syntax/missing\n");
     // std::cout << routing.dump(4);
-    return;
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::InvalidConfig,
+              "routing matrix is in wrong syntax/missing"});
   }
 
   auto conf = ma_decoder_config_init(ma_format_f32, 0,
                                      SAMPLE_RATE); // init internal decoder
-  ma_result r = ma_decoder_init_file(path.c_str(), &conf, &m_decoder);
+  ma_result r = ma_decoder_init_file(path.c_str(), &conf, &self.m_decoder);
   if (r != MA_SUCCESS) {
     printf("ERROR internal decoder init failed\n");
-    return;
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::DecoderInit, "internal decoder init failed"});
   }
-  ma_decoder_get_length_in_pcm_frames(&m_decoder, &m_lengthInPCMFrames);
-  ma_uint32 channelCount = m_decoder.outputChannels;
+  ma_decoder_get_length_in_pcm_frames(&self.m_decoder, &self.m_lengthInPCMFrames);
+  ma_uint32 channelCount = self.m_decoder.outputChannels;
   if (routing.size() < channelCount) {
     printf("ERROR routing matrix is missing channels\n");
     // std::cout << routing.dump(4);
-    ma_decoder_uninit(&m_decoder);
-    return;
+    ma_decoder_uninit(&self.m_decoder);
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::InvalidConfig, "routing matrix is missing channels"});
   }
   printf("Routed Channels: %u\n", (ma_uint32)routing.size());
 
-  m_routingMatrix.resize(channelCount);
+  self.m_routingMatrix.resize(channelCount);
 
   for (int i = 0; i < channelCount; i++) {
     nlohmann::json &jDstChannels =
@@ -57,38 +70,44 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
     if (jDstChannels.is_null()) {
       printf("ERROR routing matrix is missing (channel %i)\n", i);
       // std::cout << jDstChannels.dump(4);
-      ma_decoder_uninit(&m_decoder);
-      return;
+      ma_decoder_uninit(&self.m_decoder);
+      return Result<std::shared_ptr<Track>>::Failure(
+          Error{ErrorCode::InvalidConfig,
+                "routing matrix is missing channel"});
     }
 
-    m_routingMatrix[i].resize(jDstChannels.size());
-    for (int j = 0; j < m_routingMatrix[i].size(); j++) {
-      m_routingMatrix[i][j] = jDstChannels[j];
+    self.m_routingMatrix[i].resize(jDstChannels.size());
+    for (int j = 0; j < self.m_routingMatrix[i].size(); j++) {
+      self.m_routingMatrix[i][j] = jDstChannels[j];
 
       if (jDstChannels[j] >= OUT_CHANNEL_COUNT ||
           jDstChannels[j] < 0) { // dst channel id out of range
         printf(
             "ERROR routing matrix is in wrong: st channel id out of range\n");
-        ma_decoder_uninit(&m_decoder);
-        return;
+        ma_decoder_uninit(&self.m_decoder);
+        return Result<std::shared_ptr<Track>>::Failure(
+            Error{ErrorCode::InvalidConfig,
+                  "routing matrix is in wrong: st channel id out of range"});
       }
     }
-    m_routingMatrix[i].shrink_to_fit();
+    self.m_routingMatrix[i].shrink_to_fit();
   }
-  m_routingMatrix.shrink_to_fit();
+  self.m_routingMatrix.shrink_to_fit();
 
   printf("Successfully created Decoder for %s\n", path.c_str());
-  m_ready = true;
-  m_playing = true;
+  self.m_ready = true;
+  self.m_playing = true;
 
-  if (ma_pcm_rb_init(ma_format_f32, GetChannelCount(), SAMPLE_PREBUFFER,
-                     nullptr, nullptr, &_m_buffer) != MA_SUCCESS) {
-    m_ready = false;
-    ma_decoder_uninit(&m_decoder);
-    return;
+  if (ma_pcm_rb_init(ma_format_f32, self.GetChannelCount(), SAMPLE_PREBUFFER,
+                     nullptr, nullptr, &self._m_buffer) != MA_SUCCESS) {
+    self.m_ready = false;
+    ma_decoder_uninit(&self.m_decoder);
+    return Result<std::shared_ptr<Track>>::Failure(
+        Error{ErrorCode::DecoderInit, "pcm ring buffer init failed"});
   }
-  m_tempBuffer.resize(FRAME_COUNT * GetChannelCount());
-  _BufferPCMFrames(SAMPLE_PREBUFFER);
+  self.m_tempBuffer.resize(FRAME_COUNT * self.GetChannelCount());
+  self._BufferPCMFrames(SAMPLE_PREBUFFER);
+  return Result<std::shared_ptr<Track>>::Success(std::move(track));
 }
 Track::~Track() { _Uninit(); }
 void Track::_Uninit() {

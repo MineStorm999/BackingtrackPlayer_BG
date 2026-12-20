@@ -47,14 +47,14 @@ bool Song::_FromJSON(nlohmann::json &config) {
   // int i = 0;
   m_lengthInPCMFrames = 0;
   for (nlohmann::json &f : tracksJS) {
-    m_tracks.push_back(std::make_shared<Track>(m_dir, f));
-    if (!m_tracks.back()->Valid()) {
-      printf("Warning file setup failed/not routed, removing\n");
-      m_tracks.pop_back();
-    } else {
+    auto trackRes = Track::Create(m_dir, f);
+    if (trackRes.IsSuccess()) {
+      m_tracks.push_back(trackRes.Value());
 
       m_lengthInPCMFrames =
           std::max(m_tracks.back()->GetLength(), m_lengthInPCMFrames);
+    } else {
+      printf("Warning file setup failed/not routed, removing\n");
     }
   }
   m_tracks.shrink_to_fit();
