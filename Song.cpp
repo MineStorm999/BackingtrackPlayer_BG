@@ -17,9 +17,9 @@ Song::Song(const std::string &dir, nlohmann::json &json) {
     return;
   }
 
-  for (auto &t : m_tracks) {
+  /*for (auto &t : m_tracks) {
     t->_BufferPCMFrames(SAMPLE_PREBUFFER);
-  }
+  }*/
   m_ready = true;
   // m_playing = true;
 }
@@ -45,13 +45,16 @@ bool Song::_FromJSON(nlohmann::json &config) {
   m_tracks.clear();
   m_tracks.reserve(tracksJS.size()); // Testing
   // int i = 0;
+  m_lengthInPCMFrames = 0;
   for (nlohmann::json &f : tracksJS) {
-    for (int i = 0; i < 1; i++) {
-      m_tracks.push_back(std::make_shared<Track>(m_dir, f));
-      if (!m_tracks.back()->Valid()) {
-        printf("Warning file setup failed/not routed, removing\n");
-        m_tracks.pop_back();
-      }
+    m_tracks.push_back(std::make_shared<Track>(m_dir, f));
+    if (!m_tracks.back()->Valid()) {
+      printf("Warning file setup failed/not routed, removing\n");
+      m_tracks.pop_back();
+    } else {
+
+      m_lengthInPCMFrames =
+          std::max(m_tracks.back()->GetLength(), m_lengthInPCMFrames);
     }
   }
   m_tracks.shrink_to_fit();
@@ -62,6 +65,8 @@ bool Song::_FromJSON(nlohmann::json &config) {
 
   return true;
 }
+
+ma_uint64 Song::GetLength() { return Valid() ? m_lengthInPCMFrames : 0; };
 
 ma_uint64 Song::GetProgressInPCMFrames() { return m_sampleProgress; }
 

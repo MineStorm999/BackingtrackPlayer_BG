@@ -2,7 +2,6 @@
 
 #include "defines.h"
 #include <chrono>
-#include <cstddef>
 #include <cstdio>
 #include <cstring>
 
@@ -39,6 +38,7 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
     printf("ERROR internal decoder init failed\n");
     return;
   }
+  ma_decoder_get_length_in_pcm_frames(&m_decoder, &m_lengthInPCMFrames);
   ma_uint32 channelCount = m_decoder.outputChannels;
   if (routing.size() < channelCount) {
     printf("ERROR routing matrix is missing channels\n");
@@ -88,6 +88,7 @@ Track::Track(const std::string &dir, nlohmann::json &data) {
     return;
   }
   m_tempBuffer.resize(FRAME_COUNT * GetChannelCount());
+  _BufferPCMFrames(SAMPLE_PREBUFFER);
 }
 Track::~Track() { _Uninit(); }
 void Track::_Uninit() {
@@ -178,12 +179,18 @@ ma_uint32 Track::GetChannelCount() {
   }
   return m_decoder.outputChannels;
 }
+ma_uint64 Track::GetLength() { return Valid() ? m_lengthInPCMFrames : 0; };
 
 void Track::Seek(ma_uint64 pos) {
   if (!m_ready) {
     return;
   }
   ma_decoder_seek_to_pcm_frame(&m_decoder, pos);
+  ma_uint32 acquired = SAMPLE_PREBUFFER;
+  void *p = nullptr;
+  ma_pcm_rb_acquire_read(&_m_buffer, &acquired, &p);
+  ma_pcm_rb_commit_read(&_m_buffer, acquired);
+  _BufferPCMFrames(SAMPLE_PREBUFFER);
 }
 
 ma_uint64 Track::GetPos() {
