@@ -17,6 +17,27 @@ enum class ErrorCode {
   FileSystem,
 };
 
+// Human-readable name of an ErrorCode (used when printing errors).
+inline const char *ErrorCodeToString(ErrorCode code) {
+  if (code == ErrorCode::None)
+    return "None";
+  if (code == ErrorCode::UDisks)
+    return "UDisks";
+  if (code == ErrorCode::DeviceInit)
+    return "DeviceInit";
+  if (code == ErrorCode::DeviceStart)
+    return "DeviceStart";
+  if (code == ErrorCode::JsonParse)
+    return "JsonParse";
+  if (code == ErrorCode::InvalidConfig)
+    return "InvalidConfig";
+  if (code == ErrorCode::DecoderInit)
+    return "DecoderInit";
+  if (code == ErrorCode::FileSystem)
+    return "FileSystem";
+  return "Unknown";
+}
+
 // Carries an error code plus a human-readable message.
 struct Error {
   ErrorCode code{ErrorCode::None};
@@ -25,7 +46,7 @@ struct Error {
 };
 
 inline void Error::Print() const {
-  std::printf("Error [%d]: %s\n", static_cast<int>(code), message.c_str());
+  std::printf("Error [%s]: %s\n", ErrorCodeToString(code), message.c_str());
 }
 
 // Optional-like result: holds a value on success, an Error on failure.
