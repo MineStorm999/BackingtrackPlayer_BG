@@ -68,13 +68,32 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
     std::string name = path.substr(path.find_last_of("/") + 1);
 
     nlohmann::json s;
-#ifdef JSON_SUPPORT
+
     try {
+#ifdef JSON_SUPPORT
       std::ifstream f(path); // validate file
       if (!f.is_open()) {
         return nullptr;
       }
       s = nlohmann::json::parse(f);
+
+#else
+      s["name"] = name;
+
+      nlohmann::json tracks;
+      nlohmann::json track;
+      track["path"] = name;
+      track["volume"] = 1.0f;
+      for (int i = 0; i < 32; i++) {
+        nlohmann::json r;
+        r.push_back(i);
+        track["routing"].push_back(r);
+      }
+      tracks.push_back(track);
+      s["tracks"] = tracks;
+
+#endif
+      m_currentSong = std::make_shared<Song>(dir, s);
     } catch (const std::filesystem::filesystem_error &e) {
       printf("Filesystem error: %s\n", e.what());
     } catch (const nlohmann::detail::parse_error &e) {
@@ -84,23 +103,6 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
     } catch (const nlohmann::detail::other_error &e) {
       printf("JSON other error: %s\n", e.what());
     }
-#else
-    s["name"] = name;
-
-    nlohmann::json tracks;
-    nlohmann::json track;
-    track["path"] = name;
-    track["volume"] = 1.0f;
-    for (int i = 0; i < 32; i++) {
-      nlohmann::json r;
-      r.push_back(i);
-      track["routing"].push_back(r);
-    }
-    tracks.push_back(track);
-    s["tracks"] = tracks;
-
-#endif
-    m_currentSong = std::make_shared<Song>(dir, s);
     song = m_currentSong;
     // std::this_thread::sleep_for(
     //    std::chrono::milliseconds(1000));

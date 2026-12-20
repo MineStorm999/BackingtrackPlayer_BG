@@ -43,8 +43,8 @@ public:
 
   void _BufferPCMFrames(ma_uint32 count);
 
-  // lenght in pcm frames
-  ma_uint64 GetLenght();
+  // length in pcm frames
+  ma_uint64 GetLength();
 
 private:
   std::vector<std::shared_ptr<Track>> m_tracks;
@@ -68,5 +68,5 @@ private:
   std::atomic<float> m_volume;
   std::string m_name{};
 
-  ma_uint64 m_lenghtInPCMFrames{};
+  ma_uint64 m_lengthInPCMFrames{};
 };

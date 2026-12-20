@@ -211,12 +211,12 @@ const std::vector<std::string> Backend::GetSongs() {
   }
   return show->GetSongs();
 };
-ma_uint64 Backend::GetLenght() {
+ma_uint64 Backend::GetLength() {
   auto song = GetSong();
   if (!song) {
     return 0;
   }
-  return song->GetLenght();
+  return song->GetLength();
 }
 ma_uint64 Backend::GetPos() {
   auto song = GetSong();
