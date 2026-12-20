@@ -1,6 +1,6 @@
 - [x] 1.7 `Track::Seek` leert den Ring
 - [x] 2.1 `GetStatus()` mit Position und Länge
-    - [x] Lenght
+    - [x] Length
         - [x] Track
         - [x] Song (filter for longest track) 
 - [x] 2.2 `SelectSong()`, `Stop()`
