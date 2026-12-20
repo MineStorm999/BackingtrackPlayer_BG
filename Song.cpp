@@ -1,45 +1,57 @@
 #include "Song.h"
 #include "Track.h"
-#include "defines.h"
 #include <algorithm>
 #include <cstdio>
 #include <mutex>
 #include <shared_mutex>
 
-Song::Song(const std::string &dir, nlohmann::json &json) {
-  m_dir = dir;
+Song::Song(const std::string &, nlohmann::json &) {
+  // construction logic moved verbatim to Create()
+}
+
+Result<std::shared_ptr<Song>> Song::Create(const std::string &dir,
+                                           nlohmann::json &json) {
+  auto song = std::shared_ptr<Song>(new Song(dir, json));
+  Song &self = *song;
+  self.m_dir = dir;
 
   if (json.is_null()) {
-    return;
+    return Result<std::shared_ptr<Song>>::Failure(
+        Error{ErrorCode::JsonParse, "json is null"});
   }
 
-  if (!_FromJSON(json)) { // load from json
-    return;
+  auto res = self._FromJSON(json); // load from json
+  if (!res.IsSuccess()) {
+    return Result<std::shared_ptr<Song>>::Failure(res.ErrorValue());
   }
 
   /*for (auto &t : m_tracks) {
     t->_BufferPCMFrames(SAMPLE_PREBUFFER);
   }*/
-  m_ready = true;
+  self.m_ready = true;
   // m_playing = true;
+  return Result<std::shared_ptr<Song>>::Success(std::move(song));
 }
 
-bool Song::_FromJSON(nlohmann::json &config) {
+Result<void> Song::_FromJSON(nlohmann::json &config) {
   if (config.is_null()) { // config missing
-    printf("ERROR config missing\n");
-    return false;
+    Error err{ErrorCode::JsonParse, "config missing"};
+    err.Print();
+    return Result<void>::Failure(std::move(err));
   }
   nlohmann::json &nameJS = config["name"];
   if (!nameJS.is_string()) { // files missing
-    printf("ERROR name missing\n");
-    return false;
+    Error err{ErrorCode::InvalidConfig, "name missing"};
+    err.Print();
+    return Result<void>::Failure(std::move(err));
   }
   m_name = nameJS;
 
   nlohmann::json &tracksJS = config["tracks"];
   if (!tracksJS.is_array()) { // files missing
-    printf("ERROR files missing\n");
-    return false;
+    Error err{ErrorCode::InvalidConfig, "files missing"};
+    err.Print();
+    return Result<void>::Failure(std::move(err));
   }
 
   m_tracks.clear();
@@ -47,23 +59,24 @@ bool Song::_FromJSON(nlohmann::json &config) {
   // int i = 0;
   m_lengthInPCMFrames = 0;
   for (nlohmann::json &f : tracksJS) {
-    m_tracks.push_back(std::make_shared<Track>(m_dir, f));
-    if (!m_tracks.back()->Valid()) {
-      printf("Warning file setup failed/not routed, removing\n");
-      m_tracks.pop_back();
-    } else {
+    auto trackRes = Track::Create(m_dir, f);
+    if (trackRes.IsSuccess()) {
+      m_tracks.push_back(trackRes.Value());
 
       m_lengthInPCMFrames =
           std::max(m_tracks.back()->GetLength(), m_lengthInPCMFrames);
+    } else {
+      printf("Warning file setup failed/not routed, removing\n");
     }
   }
   m_tracks.shrink_to_fit();
   if (m_tracks.empty()) {
-    printf("Song hasn't got any m_tracks\n");
-    return false;
+    Error err{ErrorCode::InvalidConfig, "Song hasn't got any m_tracks"};
+    err.Print();
+    return Result<void>::Failure(std::move(err));
   }
 
-  return true;
+  return Result<void>::Success();
 }
 
 ma_uint64 Song::GetLength() { return Valid() ? m_lengthInPCMFrames : 0; };

@@ -2,7 +2,10 @@
 #include "Eigen/Core"
 #include "json.hpp"
 #include "miniaudio.h"
+#include "utils.h"
 #include <atomic>
+#include <memory>
+#include <string>
 #include <vector>
 
 #define TEMP_BUFFER_SIZE 4096
@@ -13,11 +16,14 @@
  */
 class Track {
 public:
-  Track(const std::string &dir, nlohmann::json &data);
+  // static factory; the construction logic lives here (ctor is private)
+  static Result<std::shared_ptr<Track>> Create(const std::string &dir,
+                                               nlohmann::json &data);
 
   ~Track();
 
 private:
+  Track(const std::string &, nlohmann::json &); // logic moved to Create()
   ma_decoder m_decoder;
   ma_bool32 m_playing{false};
   ma_bool32 m_ready{false};

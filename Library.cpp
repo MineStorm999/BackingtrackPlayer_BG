@@ -7,7 +7,14 @@
 
 #include "defines.h"
 #include "json.hpp"
-Library::Library(const std::string &path, std::string device) {
+Library::Library(const std::string &, std::string) {
+  // construction logic moved verbatim to Create()
+}
+
+Result<std::shared_ptr<Library>> Library::Create(const std::string &path,
+                                                 std::string device) {
+  auto library = std::shared_ptr<Library>(new Library(path, device));
+  Library &self = *library;
   // non recursive traversal
   try {
 #ifdef JSON_SUPPORT
@@ -25,12 +32,15 @@ Library::Library(const std::string &path, std::string device) {
         std::cout << name << '\n';
         // non recursive!!!
         auto s = nlohmann::json::parse(f);
-        std::shared_ptr<Show> show = std::make_shared<Show>(path, s);
-        if (show->Valid()) {
-          m_show.store(show);
-          std::cout << "Found Show" << show->GetName() << "\n";
-          m_device = device;
-          break;
+        auto showRes = Show::Create(path, s);
+        if (showRes.IsSuccess()) {
+          auto show = showRes.Value();
+          if (show->Valid()) {
+            self.m_show.store(show);
+            std::cout << "Found Show" << show->GetName() << "\n";
+            self.m_device = device;
+            break;
+          }
         }
       }
     }
@@ -54,15 +64,19 @@ Library::Library(const std::string &path, std::string device) {
       showArray.push_back(e.path().filename());
     }
     if (!showArray.is_array() || showArray.size() <= 0) {
-      return;
+      return Result<std::shared_ptr<Library>>::Failure(
+          Error{ErrorCode::InvalidConfig, "no songs found"});
     }
     fake_show["songs"] = showArray;
 
-    std::shared_ptr<Show> show = std::make_shared<Show>(path, fake_show);
-    if (show->Valid()) {
-      m_show.store(show);
-      std::cout << "Found Show" << show->GetName() << "\n";
-      m_device = device;
+    auto showRes = Show::Create(path, fake_show);
+    if (showRes.IsSuccess()) {
+      auto show = showRes.Value();
+      if (show->Valid()) {
+        self.m_show.store(show);
+        std::cout << "Found Show" << show->GetName() << "\n";
+        self.m_device = device;
+      }
     }
 #endif
   } catch (const std::filesystem::filesystem_error &e) {
@@ -74,6 +88,7 @@ Library::Library(const std::string &path, std::string device) {
   } catch (const nlohmann::detail::other_error &e) {
     printf("JSON other error: %s\n", e.what());
   }
+  return Result<std::shared_ptr<Library>>::Success(std::move(library));
 }
 
 std::shared_ptr<Show> Library::GetShow() { return m_show.load(); }

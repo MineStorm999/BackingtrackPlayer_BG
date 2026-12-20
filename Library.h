@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Show.h"
+#include "utils.h"
 #include <atomic>
 #include <memory>
 #include <string>
@@ -12,7 +13,9 @@
  */
 class Library {
 public:
-  Library(const std::string &path, std::string device);
+  // static factory; the construction logic lives here (ctor is private)
+  static Result<std::shared_ptr<Library>> Create(const std::string &path,
+                                                 std::string device);
 
   ~Library() {
     auto show = m_show.load();
@@ -26,6 +29,8 @@ public:
   std::string GetDevice();
 
 private:
+  Library(const std::string &, std::string); // logic moved to Create()
+
   std::string m_device;
   std::string m_path;
   std::atomic<std::shared_ptr<Show>> m_show;

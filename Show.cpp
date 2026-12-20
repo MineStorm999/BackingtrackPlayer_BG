@@ -5,41 +5,56 @@
 #include <fstream>
 #include <memory>
 
-Show::Show(const std::string &dir, nlohmann::json &json) {
-  m_dir = dir;
+Show::Show(const std::string &, nlohmann::json &) {
+  // construction logic moved verbatim to Create()
+}
+
+Result<std::shared_ptr<Show>> Show::Create(const std::string &dir,
+                                           nlohmann::json &json) {
+  auto show = std::shared_ptr<Show>(new Show(dir, json));
+  Show &self = *show;
+  self.m_dir = dir;
   if (json.is_null()) {
-    return;
+    return Result<std::shared_ptr<Show>>::Failure(
+        Error{ErrorCode::JsonParse, "json is null"});
   }
 
   nlohmann::json &jName = json["name"]; // validate name (and setting it)
   if (!jName.is_string()) {
-    return;
+    return Result<std::shared_ptr<Show>>::Failure(
+        Error{ErrorCode::InvalidConfig, "name missing"});
   }
-  m_name = jName;
+  self.m_name = jName;
 
   nlohmann::json &jSongs = json["songs"]; // get the song list
   if (!jSongs.is_array()) {
-    return;
+    return Result<std::shared_ptr<Show>>::Failure(
+        Error{ErrorCode::InvalidConfig, "songs missing"});
   }
 
-  m_songs.reserve(jSongs.size());
+  self.m_songs.reserve(jSongs.size());
 
   for (nlohmann::json &jSong : jSongs) { // copy the file paths
     if (!jSong.is_string()) {
       continue;
     }
-    m_songs.push_back((jSong));
+    self.m_songs.push_back((jSong));
   }
-  m_songs.shrink_to_fit();
-  if (m_songs.empty()) {
-    return;
+  self.m_songs.shrink_to_fit();
+  if (self.m_songs.empty()) {
+    return Result<std::shared_ptr<Show>>::Failure(
+        Error{ErrorCode::InvalidConfig, "no songs"});
   }
-  m_ready = true;
-  auto s = GetSong();
+  self.m_ready = true;
+  auto s = self.GetSong();
   if (!s) {
-    return;
+    // m_ready is already set above: the show stays valid even without a
+    // first song (Valid() semantics unchanged) - same early return as before,
+    // but the factory reports success.
+    return Result<std::shared_ptr<Show>>::Success(std::move(show));
   }
   // s->Play();
+  return Result<std::shared_ptr<Show>>::Success(std::move(show));
 }
 
 // get current song returns nullptr if not valid
@@ -93,7 +108,10 @@ const std::shared_ptr<Song> Show::GetSong(bool force) {
       s["tracks"] = tracks;
 
 #endif
-      m_currentSong = std::make_shared<Song>(dir, s);
+      auto songRes = Song::Create(dir, s);
+      if (songRes.IsSuccess()) {
+        m_currentSong = songRes.Value();
+      }
     } catch (const std::filesystem::filesystem_error &e) {
       printf("Filesystem error: %s\n", e.what());
     } catch (const nlohmann::detail::parse_error &e) {

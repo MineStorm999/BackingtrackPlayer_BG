@@ -1,15 +1,19 @@
 #pragma once
 #include "Track.h"
 #include "miniaudio.h"
+#include "utils.h"
 #include <atomic>
+#include <memory>
 #include <shared_mutex>
 #include <string>
 
 class Song {
 public:
-  Song(const std::string &dir, nlohmann::json &json);
+  // static factory; the construction logic lives here (ctor is private)
+  static Result<std::shared_ptr<Song>> Create(const std::string &dir,
+                                              nlohmann::json &json);
 
-  bool _FromJSON(nlohmann::json &config);
+  Result<void> _FromJSON(nlohmann::json &config);
 
   ma_uint64 GetProgressInPCMFrames();
 
@@ -47,6 +51,8 @@ public:
   ma_uint64 GetLength();
 
 private:
+  Song(const std::string &, nlohmann::json &); // logic moved to Create()
+
   std::vector<std::shared_ptr<Track>> m_tracks;
   std::atomic<bool> m_ready{false};
   std::string m_dir{};
